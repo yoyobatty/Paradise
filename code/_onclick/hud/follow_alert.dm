@@ -146,6 +146,9 @@
 	for(var/obj/effect/meteor/M in GLOB.meteor_list)
 		if(istype(M, /obj/effect/meteor/fake))
 			continue  // Meteor? What meteor?
+		// Meteors in next_targets already passed these checks. Skip them unless it's a tunguska.
+		if(next_targets[M] && !istype(M, /obj/effect/meteor/tunguska))
+			continue
 		if(!is_station_level(M.z))
 			continue  // don't worry about endlessly looping
 		if(istype(M, /obj/effect/meteor/tunguska) && !overridden)
@@ -153,8 +156,9 @@
 				change_targets(M)  // TUNGUSKAAAAAAA
 			overridden = TRUE
 			continue
-		if(!(M in next_targets))
-			next_targets.Add(M)
+		// Meteors are added as keys for a quick lookup
+		if(!next_targets[M])
+			next_targets[M] = TRUE
 
 	if(QDELETED(follow_target) && length(next_targets) && !overridden)
 		change_targets(get_next_target())
