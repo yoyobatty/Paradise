@@ -47,7 +47,8 @@ SUBSYSTEM_DEF(events)
 		EC.process()
 
 /datum/controller/subsystem/events/proc/event_complete(datum/event/E)
-	if(!E.event_meta)	// datum/event is used here and there for random reasons, maintaining "backwards compatibility"
+	// The Trigger Event verb and carp infestation make a meta with no skeleton. acquire_event() runtimes on it.
+	if(!E.event_meta?.skeleton)	// datum/event is used here and there for random reasons, maintaining "backwards compatibility"
 		log_debug("Event of '[E.type]' with missing meta-data has completed.")
 		return
 
