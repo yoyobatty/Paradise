@@ -1,5 +1,7 @@
 #define EXTERNAL_PRESSURE_BOUND ONE_ATMOSPHERE
 #define INTERNAL_PRESSURE_BOUND 0
+/// How far off MILLA's pressure can be before a vent reads its air. Vents only pump past 0.5 kPa.
+#define IDLE_PRESSURE_DELTA 0.49
 
 /obj/machinery/atmospherics/unary/vent_pump
 	name = "air vent"
@@ -131,6 +133,12 @@
 			update_icon()
 		return FALSE
 
+	if(releasing && pressure_checks == ONLY_CHECK_EXT_PRESSURE)
+		// MILLA already told us this tile's pressure. A vent with nothing to do can skip reading its air.
+		var/offset = watched_tile_offset(T)
+		if(!isnull(offset) && external_pressure_bound - SSair.watched_tiles[offset + MILLA_WATCHED_PRESSURE] < IDLE_PRESSURE_DELTA)
+			return TRUE
+
 	var/datum/gas_mixture/environment = T.get_readonly_air()
 	if(releasing) //internal -> external
 		var/pressure_delta = 10000
@@ -257,3 +265,4 @@
 
 #undef EXTERNAL_PRESSURE_BOUND
 #undef INTERNAL_PRESSURE_BOUND
+#undef IDLE_PRESSURE_DELTA
