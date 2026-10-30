@@ -761,7 +761,8 @@
 	if(!.)
 		return
 	var/atom/old_loc = moving.loc
-	var/turf/next = get_step_to(moving, target)
+	// Path to within reach. A dense target's tile can't be reached, and every step would search as far as it can.
+	var/turf/next = get_step_to(moving, target, distance)
 	if(flags & MOVEMENT_LOOP_FORCE_MOVE)
 		moving.forceMove(next)
 	else
