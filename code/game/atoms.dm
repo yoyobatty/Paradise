@@ -258,8 +258,10 @@
 
 	REMOVE_FROM_SMOOTH_QUEUE(src)
 	QDEL_NULL(reagents)
-	invisibility = INVISIBILITY_MAXIMUM
-	LAZYCLEARLIST(overlays)
+	// A turf is only deleted when ChangeTurf() replaces it. The new turf brings its own look.
+	if(!isturf(src))
+		invisibility = INVISIBILITY_MAXIMUM
+		LAZYCLEARLIST(overlays)
 	LAZYCLEARLIST(priority_overlays)
 
 	managed_overlays = null
