@@ -101,11 +101,7 @@
 #define HIGH_LANDMARK_LAYER 9.2
 #define AREA_LAYER 10
 #define MASSIVE_OBJ_LAYER 11
-/// Smooth noise scrolling up the screen that pushes the fires about. Never shown.
-#define FIRE_NOISE_PLANE 10
-#define FIRE_NOISE_RENDER_TARGET "*FIRE_NOISE_PLANE"
-
-/// Fires are drawn here first, out of sight, so their flames can be joined up before they are shown.
+/// Fires get drawn here first so their glow can be added before they're shown
 #define FIRE_PLANE 11
 /// The joined up picture of the fires.
 #define FIRE_RENDER_TARGET "*FIRE_PLANE"
