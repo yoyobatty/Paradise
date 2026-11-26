@@ -101,6 +101,11 @@
 #define HIGH_LANDMARK_LAYER 9.2
 #define AREA_LAYER 10
 #define MASSIVE_OBJ_LAYER 11
+/// Where the viewer can see, wherever the lighting isn't black. Never shown.
+/// Fires are drawn over the lighting, so they get cut down to this
+#define FIRE_SEEN_PLANE 9
+#define FIRE_SEEN_RENDER_TARGET "*FIRE_SEEN_PLANE"
+
 /// Smooth noise scrolling up the screen that pushes the fires about. Never shown.
 #define FIRE_NOISE_PLANE 10
 #define FIRE_NOISE_RENDER_TARGET "*FIRE_NOISE_PLANE"
@@ -125,6 +130,8 @@
 #define COGBAR_PLANE 15
 
 #define LIGHTING_PLANE 16
+/// The lighting's picture, for things over it that shouldn't show where it's black. No * since it still draws.
+#define LIGHTING_PLANE_RENDER_TARGET "LIGHTING_PLANE_PICTURE"
 #define LIGHTING_LAYER 16
 
 #define LIGHTING_LAMPS_GLARE 17 // Light glare (optional setting)
