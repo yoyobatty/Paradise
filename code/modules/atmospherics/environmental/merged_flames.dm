@@ -117,6 +117,8 @@
 	. = ..()
 	// Blur before cutting, or the glow spreads into what can't be seen
 	add_filter("blur", 1, gauss_blur_filter(size = FLAME_GLOW_BLUR))
+	// Taken out from behind the flames so it's a glow around them, not a blurry copy on top
+	add_filter("behind", 5, alpha_mask_filter(render_source = FIRE_RENDER_TARGET, flags = MASK_INVERSE))
 	// It flickers, unevenly. On the alpha, not a filter, as rebuilding the filters would start it over.
 	animate(src, alpha = FLAME_GLOW_ALPHA + 20, time = 4, loop = -1, easing = SINE_EASING)
 	animate(alpha = FLAME_GLOW_ALPHA - 25, time = 3, easing = SINE_EASING)
