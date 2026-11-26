@@ -86,7 +86,8 @@
 	if(!istype(air))
 		air = get_readonly_air()
 	if(air.toxins() > MOLES_PLASMA_VISIBLE)
-		return "plasma"
+		// Hide the plasma sprite where it burns. Its speckles showed through the flames as noise.
+		return active_hotspot ? null : "plasma"
 
 	if(air.sleeping_agent() > 1)
 		return "sleeping_agent"

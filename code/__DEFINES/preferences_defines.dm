@@ -86,8 +86,7 @@
 #define PREFTOGGLE_3_DARK_FLASH						(1<<1) // 2
 #define PREFTOGGLE_3_POSTCREDS 						(1<<2) // 4
 #define PREFTOGGLE_3_HEAR_BLOOPERS 					(1<<3) // 8
-/// Set means plain fires, without the light round them, its bloom and the surge, whole-screen passes slower PCs may not
-/// want. It is the off switch so players who saved before it get fancy fires.
+/// Plain fires with no glow or surge, for slower PCs. It's an off switch so older saves get fancy fires.
 #define PREFTOGGLE_3_PLAIN_FIRE 					(1<<4) // 16
 
 #define TOGGLES_3_TOTAL 							31 // If you add or remove a preference toggle above, make sure you update this define with the total value of the toggles combined.
