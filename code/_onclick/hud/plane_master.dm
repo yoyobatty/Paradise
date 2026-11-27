@@ -5,6 +5,10 @@
 	blend_mode = BLEND_OVERLAY
 	var/show_alpha = 255
 	var/hide_alpha = 0
+	/// Is this plane master only used for lava's bloom?
+	var/lava_effect = FALSE
+	/// Is lava's bloom off right now? Starts off, see /datum/lava_effects_watcher
+	var/lava_effects_off = TRUE
 
 /atom/movable/screen/plane_master/proc/Show(override)
 	alpha = override || show_alpha
@@ -207,3 +211,63 @@
 	if(enabled)
 		add_filter("add_lamps_to_glare", 1, layering_filter(render_source = target_rendering, blend_mode = BLEND_ADD))
 		add_filter("lamps_glare", 1, radial_blur_filter(size = 0.035))
+
+/// Hidden plane with lava's molten pixels blurred into a glow, drawn by the above lighting plane master
+/atom/movable/screen/plane_master/lava_glow
+	name = "lava glow plane master"
+	plane = LAVA_GLOW_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_GLOW_RENDER_TARGET
+	lava_effect = TRUE
+	alpha = 0
+
+/atom/movable/screen/plane_master/lava_glow/Initialize(mapload)
+	. = ..()
+	// Tight, bright glow around the molten rock
+	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 3, offset = 2, alpha = 220))
+	// Wider, fainter glow that pulses, see update_filters()
+	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 10, offset = 1, alpha = LAVA_GLOW_WIDE_LOW))
+	// Only glow around the lava, the lava itself is already full bright from the emissive plane
+	add_filter("not_over_lava", 3, alpha_mask_filter(render_source = EMISSIVE_RENDER_TARGET, flags = MASK_INVERSE))
+	// Don't glow over mobs or objects in front of the lava
+	add_filter("not_over_things", 4, alpha_mask_filter(render_source = GAME_PLANE_RENDER_TARGET, flags = MASK_INVERSE))
+
+// The wide glow's pulse stops whenever the filters are rebuilt. We start it again here.
+/atom/movable/screen/plane_master/lava_glow/update_filters()
+	. = ..()
+	// Filters are null while the bloom is off
+	if(lava_effects_off)
+		return
+	var/wide_glow = get_filter("bloom_wide")
+	if(!wide_glow)
+		return
+	animate(wide_glow, alpha = LAVA_GLOW_WIDE_HIGH, time = 2.2 SECONDS, loop = -1, easing = SINE_EASING)
+	animate(alpha = LAVA_GLOW_WIDE_LOW, time = 2.2 SECONDS, easing = SINE_EASING)
+
+/atom/movable/screen/plane_master/lava_glow/set_lava_effects(on)
+	. = ..()
+	alpha = on ? 255 : 0
+
+/// Adds lava's bloom over the lighting. Only on screen near lava, since it's a full screen pass.
+/atom/movable/screen/plane_master/above_lighting
+	name = "above lighting plane master"
+	plane = ABOVE_LIGHTING_PLANE
+	// Without NO_CLIENT_COLOR things on this plane still take the client's colour like before
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+
+/atom/movable/screen/plane_master/above_lighting/Initialize(mapload)
+	. = ..()
+	add_filter("lava_bloom", 1, layering_filter(render_source = LAVA_GLOW_RENDER_TARGET, blend_mode = BLEND_ADD))
+
+// Keep the filters off while lava's bloom is off, even when backdrop() adds one
+/atom/movable/screen/plane_master/update_filters()
+	if(lava_effect && lava_effects_off)
+		filters = null
+		return
+	return ..()
+
+/// Turns lava's bloom on or off for this plane master
+/atom/movable/screen/plane_master/proc/set_lava_effects(on)
+	lava_effects_off = !on
+	update_filters()

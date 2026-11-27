@@ -9,6 +9,13 @@
 #define PLANE_SPACE -95
 #define PLANE_SPACE_PARALLAX -90
 
+/// Hidden plane with lava's molten pixels, blurred into a glow and drawn over the lighting
+#define LAVA_GLOW_PLANE -23
+#define LAVA_GLOW_RENDER_TARGET "*LAVA_GLOW_RENDER_TARGET"
+/// Alpha range of lava's wide glow as it pulses (0-255)
+#define LAVA_GLOW_WIDE_LOW 90
+#define LAVA_GLOW_WIDE_HIGH 150
+
 #define FLOOR_PLANE -6
 #define FLOOR_OVERLAY_PLANE -5
 
@@ -18,6 +25,8 @@
 #define FLOOR_LIGHTING_LAMPS_RENDER_TARGET "*FLOOR_LIGHTING_LAMPS_RENDER_TARGET"
 #define ABOVE_GAME_PLANE -1.5
 #define GAME_PLANE -1
+/// Render target of the game world plane. Lava's bloom reads it to skip mobs and objects. No * so it still draws.
+#define GAME_PLANE_RENDER_TARGET "GAME_PLANE_RENDER_TARGET"
 #define BLACKNESS_PLANE 0 //To keep from conflicts with SEE_BLACKNESS internals
 
 #define AREA_PLANE 1

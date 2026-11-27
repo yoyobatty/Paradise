@@ -1,3 +1,8 @@
+/// Number of heat haze variants. Tiles next to each other get different ones and don't ripple in sync.
+#define LAVA_HAZE_KINDS 4
+/// Size of a map chunk in tiles, for checking if a player is near lava
+#define LAVA_EFFECT_CHUNK 16
+
 /**
  * Lava turf, burns things that are on it.
  * Currently a subtype of floor so that footsteps work on it.
@@ -26,8 +31,32 @@
 	floor_tile = null
 	real_layer = PLATING_LAYER
 	rust_resistance = RUST_RESISTANCE_ABSOLUTE
+	/// Does this lava get a heat haze? See get_lava_heat_haze()
+	var/hazy = TRUE
+	/// Glow overlays for the current sprite, see update_lava_glow()
+	var/list/lava_glow_overlays
 
+/turf/simulated/floor/lava/Initialize(mapload)
+	. = ..()
+	update_lava_glow()
+	add_lava_effect_tile(src)
+	if(hazy)
+		add_overlay(get_lava_heat_haze((x * 7 + y * 13) % LAVA_HAZE_KINDS))
 
+/turf/simulated/floor/lava/Destroy()
+	remove_lava_effect_tile(src)
+	return ..()
+
+/turf/simulated/floor/lava/set_smoothed_icon_state(new_junction)
+	. = ..()
+	update_lava_glow()
+
+/// Swaps in the emissive and bloom overlays for the current sprite. Only its molten parts glow.
+/turf/simulated/floor/lava/proc/update_lava_glow()
+	if(lava_glow_overlays)
+		cut_overlay(lava_glow_overlays)
+	lava_glow_overlays = list(get_lava_glow(icon, icon_state, EMISSIVE_PLANE), get_lava_glow(icon, icon_state, LAVA_GLOW_PLANE))
+	add_overlay(lava_glow_overlays)
 
 /turf/simulated/floor/lava/ex_act()
 	return
@@ -195,6 +224,7 @@
 	icon_state = "liquidplasma-255"
 	base_icon_state = "liquidplasma"
 	baseturf = /turf/simulated/floor/lava/lava_land_surface/plasma
+	hazy = FALSE
 
 	light_range = 3
 	light_color = LIGHT_COLOR_PINK
@@ -302,6 +332,7 @@
 	icon_state = "liquidplasma-255"
 	base_icon_state = "liquidplasma"
 	baseturf = /turf/simulated/floor/lava/plasma
+	hazy = FALSE
 	light_range = 3
 	light_color = LIGHT_COLOR_PINK
 
@@ -325,3 +356,119 @@
 	. = ..()
 	if(SSmapping.lavaland_theme?.primary_turf_type)
 		ChangeTurf(SSmapping.lavaland_theme.primary_turf_type, ignore_air = TRUE)
+
+/**
+ * Returns the heat haze overlay for `kind`, shared by every lava tile.
+ *
+ * It goes on the gravity pulse plane, which the game already uses to warp the screen. It's never seen itself, it just
+ * makes the lava and whatever is behind it ripple a pixel or two.
+ */
+/proc/get_lava_heat_haze(kind)
+	var/static/list/made = list()
+	. = made["[kind]"]
+	if(.)
+		return
+	var/mutable_appearance/shimmer = mutable_appearance('icons/effects/lava_haze.dmi', "shimmer-[kind]", plane = GRAVITY_PULSE_PLANE, appearance_flags = KEEP_APART | RESET_COLOR)
+	shimmer.pixel_x = -16
+	. = shimmer
+	made["[kind]"] = .
+
+/**
+ * Returns the glow overlay for a lava sprite on `plane`, shared by every tile with that sprite.
+ *
+ * The colour matrix sets alpha from brightness, so the grey crust doesn't glow and the molten rock glows fully.
+ * White on the emissive plane, its own colours on the lava glow plane.
+ */
+/proc/get_lava_glow(icon, icon_state, plane)
+	var/static/list/made = list()
+	var/key = "[icon]|[icon_state]|[plane]"
+	. = made[key]
+	if(.)
+		return
+	var/mutable_appearance/glow = mutable_appearance(icon, icon_state, plane = plane)
+	if(plane == EMISSIVE_PLANE)
+		glow.color = list(0, 0, 0, 3, 0, 0, 0, 2.4, 0, 0, 0, 0.6, 0, 0, 0, 0, 1, 1, 1, -1.44)
+	else
+		// The same on the lava glow plane, keeping the sprite's own colours
+		glow.color = list(1, 0, 0, 3, 0, 1, 0, 2.4, 0, 0, 1, 0.6, 0, 0, 0, 0, 0, 0, 0, -1.44)
+	made[key] = glow
+	return glow
+
+// MARK: Bloom only near lava
+
+/// Lava tile count per map chunk, keyed "z:x:y"
+GLOBAL_LIST_EMPTY(lava_effect_chunks)
+GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
+
+/proc/lava_effect_chunk_key(turf/T)
+	return "[T.z]:[round(T.x / LAVA_EFFECT_CHUNK)]:[round(T.y / LAVA_EFFECT_CHUNK)]"
+
+/// Counts a new lava tile in its chunk
+/proc/add_lava_effect_tile(turf/T)
+	GLOB.lava_effect_chunks[lava_effect_chunk_key(T)] += 1
+	if(!GLOB.lava_effects_watcher)
+		GLOB.lava_effects_watcher = new
+
+/// Takes a lava tile out of its chunk's count
+/proc/remove_lava_effect_tile(turf/T)
+	var/key = lava_effect_chunk_key(T)
+	var/left = GLOB.lava_effect_chunks[key] - 1
+	if(left > 0)
+		GLOB.lava_effect_chunks[key] = left
+	else
+		GLOB.lava_effect_chunks -= key
+
+/// Is there lava in `T`'s chunk or the chunks around it? Reaches a bit past the player's screen
+/proc/lava_effects_near(turf/T)
+	var/cx = round(T.x / LAVA_EFFECT_CHUNK)
+	var/cy = round(T.y / LAVA_EFFECT_CHUNK)
+	for(var/dx in -1 to 1)
+		for(var/dy in -1 to 1)
+			if(GLOB.lava_effect_chunks["[T.z]:[cx + dx]:[cy + dy]"])
+				return TRUE
+	return FALSE
+
+/// Turns lava's bloom on only for players near lava. It costs GPU time even with no lava on screen.
+/datum/lava_effects_watcher
+
+/datum/lava_effects_watcher/New()
+	START_PROCESSING(SSprocessing, src)
+
+/datum/lava_effects_watcher/process()
+	for(var/client/C as anything in GLOB.clients)
+		var/datum/hud/hud = C.mob?.hud_used
+		if(!hud)
+			continue
+		var/turf/T = get_turf(C.eye)
+		var/near = !!(T && lava_effects_near(T))
+		if(near != hud.lava_effects_on)
+			hud.set_lava_effects(near)
+
+/datum/hud/proc/set_lava_effects(on)
+	lava_effects_on = on
+	for(var/plane in plane_masters)
+		var/atom/movable/screen/plane_master/master = plane_masters[plane]
+		if(!master.lava_effect)
+			continue
+		master.set_lava_effects(on)
+		if(on)
+			mymob?.client?.screen |= master
+	if(!on)
+		remove_lava_planes()
+	// Only copy the game world plane while the bloom needs it
+	var/atom/movable/screen/plane_master/world_master = plane_masters["[GAME_PLANE]"]
+	if(world_master)
+		world_master.render_target = on ? GAME_PLANE_RENDER_TARGET : null
+
+/// Takes lava's plane masters off the player's screen
+/datum/hud/proc/remove_lava_planes()
+	var/client/viewer = mymob?.client
+	if(!viewer)
+		return
+	for(var/plane in plane_masters)
+		var/atom/movable/screen/plane_master/master = plane_masters[plane]
+		if(master.lava_effect)
+			viewer.screen -= master
+
+#undef LAVA_HAZE_KINDS
+#undef LAVA_EFFECT_CHUNK
