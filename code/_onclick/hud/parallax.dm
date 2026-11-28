@@ -9,8 +9,8 @@
 /// How long the sky swings back to its turn when a shuttle stops
 #define SKY_UNSNAP_TIME 30
 
-// Pixels each layer slides per tile the eye moves; everything beyond the station is far enough to move as one
-#define SKY_DEPTH_FAR 0.06
+// Pixels a layer slides per tile the eye moves; the far sky holds still, as 0.06 only made it jump a pixel now and then
+#define SKY_DEPTH_FAR 0
 /// Lavaland is near enough to slide a little more than the rest of the sky
 #define SKY_DEPTH_PLANET 0.15
 #define SKY_DEPTH_NEAR_DUST 24
@@ -592,7 +592,8 @@
 	speed = SKY_DEPTH_FAR
 	flight_speed = 0.2
 	streak = 1.6
-	layer = 2
+	// After the clouds and the band (3.0x): unscaled stars drawn first made BYOND draw the 2x clouds in hard 2x2 blocks
+	layer = 3.5
 	detail = PARALLAX_MED
 
 /atom/movable/screen/parallax_layer/stars/mid
