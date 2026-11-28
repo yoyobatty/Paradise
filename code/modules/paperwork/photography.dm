@@ -178,6 +178,12 @@
 /obj/item/camera
 	name = "camera"
 	desc = "A polaroid camera."
+	/// seen_turfs: the tiles the viewer could see when can_capture_turf() last built it
+	var/list/seen_turfs
+	/// seen_turfs_by: text ref of that viewer
+	var/seen_turfs_by
+	/// seen_turfs_at: the tick it was built
+	var/seen_turfs_at = -1
 	icon_state = "camera"
 	worn_icon_state = "camera"
 	inhand_icon_state = "camera"
@@ -289,6 +295,11 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 	return ..()
 
 
+/// photo_flat_icon(): flattened icons kept; the older half goes when it's full
+#define PHOTO_FLAT_ICONS_KEPT 2048
+
+GLOBAL_LIST_EMPTY(photo_flat_icons)
+
 /obj/item/camera/proc/get_icon(list/turfs, turf/center, mob/user)
 
 	//Bigger icon base to capture those icons that were shifted to the next tile
@@ -340,7 +351,7 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 	for(var/i in 1 to length(sorted))
 		var/atom/A = sorted[i]
 		if(A)
-			var/icon/img = getFlatIcon(A)//build_composite_icon(A)
+			var/icon/img = photo_flat_icon(A)
 			if(istype(A, /obj/item/areaeditor/blueprints/ce))
 				blueprints = 1
 
@@ -350,7 +361,8 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 				if(isliving(A))
 					var/mob/living/L = A
 					if(IS_HORIZONTAL(L))
-						// If they are, apply that effect to their picture.
+						// If they are, apply that effect to a copy of their picture, as the kept one is shared
+						img = icon(img)
 						img.BecomeLying()
 				// Calculate where we are relative to the center of the photo
 				var/xoff = (A.x - center.x) * 32 + center_offset
@@ -370,7 +382,7 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 		// Calculate where we are relative to the center of the photo
 		var/xoff = (the_turf.x - center.x) * 32 + center_offset
 		var/yoff = (the_turf.y - center.y) * 32 + center_offset
-		res.Blend(getFlatIcon(the_turf.loc), blendMode2iconMode(the_turf.blend_mode),xoff,yoff)
+		res.Blend(photo_flat_icon(the_turf.loc), blendMode2iconMode(the_turf.blend_mode),xoff,yoff)
 
 	// Render lighting objects to make picture look nice.
 	for(var/datum/lighting_object/light as anything in lighting_objects)
@@ -457,8 +469,14 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 	var/viewer = user
 	if(user.client)		//To make shooting through security cameras possible
 		viewer = user.client.eye
-	var/can_see = (T in view(viewer)) //No x-ray vision cameras.
-	return can_see
+	// One view() for the whole photo: every tile of it built its own
+	if(seen_turfs_by != "\ref[viewer]" || seen_turfs_at != world.time)
+		seen_turfs_by = "\ref[viewer]"
+		seen_turfs_at = world.time
+		seen_turfs = list()
+		for(var/turf/in_sight in view(viewer)) //No x-ray vision cameras.
+			seen_turfs[in_sight] = TRUE
+	return seen_turfs[T]
 
 /obj/item/camera/proc/captureimage(atom/target, mob/user)
 	var/x_c = target.x - (size-1)/2
@@ -733,6 +751,20 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 		SEND_SOUND(user, pick(creepyasssounds))
 
 
+/// getFlatIcon() of A, kept by appearance: BYOND shares appearances, so things that look alike share one flattened icon
+/obj/item/camera/proc/photo_flat_icon(atom/A)
+	var/key = A.appearance
+	var/icon/flat = GLOB.photo_flat_icons[key]
+	if(flat)
+		return flat
+	flat = getFlatIcon(A)
+	if(!flat)
+		return
+	if(length(GLOB.photo_flat_icons) >= PHOTO_FLAT_ICONS_KEPT)
+		GLOB.photo_flat_icons.Cut(1, PHOTO_FLAT_ICONS_KEPT / 2 + 1)
+	GLOB.photo_flat_icons[key] = flat
+	return flat
+
 /obj/item/camera/proc/build_composite_icon(atom/A)
 	var/icon/composite = icon(A.icon, A.icon_state, A.dir, 1)
 	for(var/O in A.overlays)
@@ -744,3 +776,5 @@ GLOBAL_LIST_INIT(SpookyGhosts, list("ghost","shade","shade2","ghost-narsie","hor
 /obj/item/camera/proc/sort_atoms(list/atoms)
 	var/list/sorted_atoms = sortTim(atoms, GLOBAL_PROC_REF(cmp_atom_layer_asc))
 	return sorted_atoms
+
+#undef PHOTO_FLAT_ICONS_KEPT
