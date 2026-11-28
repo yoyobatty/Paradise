@@ -439,10 +439,13 @@
 		if(CanSmashTurfs(T))
 			T.attack_animal(src)
 			return
-	for(var/obj/O in T.contents)
-		if(!O.Adjacent(targets_from))
+	if(environment_smash < ENVIRONMENT_SMASH_STRUCTURES)
+		return
+	// The cheap checks first: Adjacent() on every item in a pile cost more than the rest of the proc
+	for(var/obj/O in T)
+		if(!O.density || !(ismachinery(O) || isstructure(O)))
 			continue
-		if((ismachinery(O) || isstructure(O)) && O.density && environment_smash >= ENVIRONMENT_SMASH_STRUCTURES && !O.IsObscured())
+		if(O.Adjacent(targets_from) && !O.IsObscured())
 			O.attack_animal(src)
 			return
 

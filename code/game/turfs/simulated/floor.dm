@@ -122,13 +122,10 @@ GLOBAL_LIST_INIT(icons_to_ignore_at_floor_init, list("damaged1","damaged2","dama
 
 // Checks if there is foothold over the turf
 /turf/simulated/floor/proc/find_safeties()
-	var/static/list/safeties_typecache = typecacheof(list(
-		/obj/structure/lattice/catwalk,
-		/obj/structure/stone_tile,
-		/obj/structure/bridge_walkway
-	))
-	var/list/found_safeties = typecache_filter_list(contents, safeties_typecache)
-	return LAZYLEN(found_safeties)
+	// locate() looks in native code, where copying the tile's contents cost every burn or fall the size of the pile
+	if((locate(/obj/structure/lattice/catwalk) in src) || (locate(/obj/structure/stone_tile) in src) || (locate(/obj/structure/bridge_walkway) in src))
+		return TRUE
+	return FALSE
 
 /turf/simulated/floor/blob_act(obj/structure/blob/B)
 	return
