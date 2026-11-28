@@ -260,6 +260,9 @@
 	if(..())
 		return
 	if(href_list["drop_from_cargo"])
+		// The base Topic() returns nothing, so the check above never stopped anyone outside the mech
+		if(usr != occupant || usr.stat != CONSCIOUS)
+			return
 		var/obj/O = locate(href_list["drop_from_cargo"])
 		if(O && (O in cargo))
 			occupant_message(SPAN_NOTICE("You unload [O]."))

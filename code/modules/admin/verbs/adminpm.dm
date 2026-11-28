@@ -406,6 +406,10 @@ USER_VERB(admin_pm_by_key_panel, R_ADMIN|R_MENTOR, "Admin PM Key", "Send a PM by
 	return null
 
 /datum/pm_tracker/Topic(href, href_list)
+	// Only the owner's own window sends these, as show_ui() only opens for them
+	if(usr?.ckey != ckey)
+		return
+
 	if(href_list["archive"])
 		pms[href_list["archive"]].archived = !pms[href_list["archive"]].archived
 		show_ui(usr)
@@ -428,11 +432,16 @@ USER_VERB(admin_pm_by_key_panel, R_ADMIN|R_MENTOR, "Admin PM Key", "Send a PM by
 		return
 
 	if(href_list["adminalert"])
+		if(!check_rights(R_ADMIN, FALSE, usr))
+			return
 		var/mob/about_to_be_banned = locateUID(href_list["adminalert"])
 		if(istype(about_to_be_banned))
 			SSuser_verbs.invoke_verb(usr, /datum/user_verb/send_alert_message, about_to_be_banned)
 
 	if(href_list["ping"])
+		// Only admins get the PING link; without this a player could force open an admin's PM window again and again
+		if(!check_rights(R_ADMIN, FALSE, usr))
+			return
 		var/client/C = pms[href_list["ping"]].client
 		if(C)
 			C.persistent.pm_tracker.current_title = usr.key
