@@ -11,6 +11,12 @@
 	flags_2 = CRITICAL_ATOM_2
 
 	//Health and life related vars
+	/// glass_step_time: the tick glass_answers_step() last picked a shard for this mob's step
+	var/glass_step_time = -1
+	/// glass_step_turf: the tile of that step
+	var/turf/glass_step_turf
+	/// glass_step_shard: text \ref of the shard that answered it
+	var/glass_step_shard
 	var/maxHealth = 100 //Maximum health that should be possible.
 	var/health = 100 	//A mob's health
 	/// Healable by medical stacks?
