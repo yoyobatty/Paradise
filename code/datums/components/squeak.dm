@@ -90,7 +90,7 @@
 			if(L.floating)
 				return
 	else if(isitem(entered))
-		var/obj/item/I = source
+		var/obj/item/I = entered
 		if(I.flags & ABSTRACT)
 			return
 		if(isprojectile(entered))
@@ -105,6 +105,17 @@
 			var/mob/living/L = M
 			if(L.floating)
 				return
+	// One squeak from a pile for each thing that arrives, keyed by \ref so the list holds nothing that gets deleted
+	var/static/list/answered = list()
+	var/static/answered_time = -1
+	if(answered_time != world.time)
+		answered = list()
+		answered_time = world.time
+	var/atom/squeaker = parent
+	var/key = "\ref[entered]"
+	if(answered[key] == squeaker.loc)
+		return
+	answered[key] = squeaker.loc
 	play_squeak()
 
 /datum/component/squeak/proc/use_squeak()

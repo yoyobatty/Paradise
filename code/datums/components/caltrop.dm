@@ -46,6 +46,10 @@
 
 	var/mob/living/carbon/human/H = entered
 
+	// Only one shard in a pile cuts for a step
+	if(istype(A, /obj/item/shard) && !H.glass_answers_step(A))
+		return
+
 	if(HAS_TRAIT(H, TRAIT_PIERCEIMMUNE))
 		return
 

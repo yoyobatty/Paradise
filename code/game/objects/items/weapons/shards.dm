@@ -84,7 +84,17 @@
 	if(istype(living_entered) && has_gravity(loc))
 		if(living_entered.incorporeal_move || HAS_TRAIT(living_entered, TRAIT_FLYING) || living_entered.floating)
 			return
+		if(!living_entered.glass_answers_step(src))
+			return
 		playsound(loc, 'sound/effects/glass_step.ogg', 50, TRUE)
+
+/// TRUE for the one shard on a tile that answers this mob's step, so a pile plays one sound and gives one cut
+/mob/living/proc/glass_answers_step(obj/item/shard/shard)
+	if(glass_step_time != world.time || glass_step_turf != loc)
+		glass_step_time = world.time
+		glass_step_turf = loc
+		glass_step_shard = "\ref[shard]"
+	return glass_step_shard == "\ref[shard]"
 
 /obj/item/shard/decompile_act(obj/item/matter_decompiler/C, mob/user)
 	C.stored_comms["glass"] += 3
