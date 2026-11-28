@@ -20,9 +20,12 @@
 
 // Defines for the ssgarbage queue items
 #define GC_QUEUE_ITEM_QUEUE_TIME 1 //! Time this item entered the queue
-#define GC_QUEUE_ITEM_REF 2 //! Ref to the item
+#define GC_QUEUE_ITEM_REF 2 //! The type byte of the item's ref, kept as a number (GC_QUEUE_ITEM_REF_TEXT)
 #define GC_QUEUE_ITEM_GCD_DESTROYED 3 //! Item's gc_destroyed var value. Used to detect ref reuse.
-#define GC_QUEUE_ITEM_INDEX_COUNT 3 //! Number of item indexes, used for allocating the nested lists. Don't forget to increase this if you add a new queue item index
+#define GC_QUEUE_ITEM_REF_INDEX 4 //! The index part of the item's ref, kept as a number (GC_QUEUE_ITEM_REF_TEXT)
+#define GC_QUEUE_ITEM_INDEX_COUNT 4 //! Number of item indexes, used for allocating the nested lists. Don't forget to increase this if you add a new queue item index
+/// GC_QUEUE_ITEM_REF_TEXT(): a queue item's ref written out again for locate()
+#define GC_QUEUE_ITEM_REF_TEXT(item) ("\[0x[num2text(item[GC_QUEUE_ITEM_REF], 1, 16)][num2text(item[GC_QUEUE_ITEM_REF_INDEX], 6, 16)]\]")
 
 // Defines for the time an item has to get its reference cleaned before it fails the queue and moves to the next.
 #define GC_FILTER_QUEUE (1 SECONDS)

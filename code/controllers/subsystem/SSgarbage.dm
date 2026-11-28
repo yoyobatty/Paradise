@@ -161,7 +161,7 @@ SUBSYSTEM_DEF(garbage)
 
 		var/GCd_at_time = L[GC_QUEUE_ITEM_GCD_DESTROYED]
 
-		var/refID = L[GC_QUEUE_ITEM_REF]
+		var/refID = GC_QUEUE_ITEM_REF_TEXT(L)
 		var/datum/D
 		D = locate(refID)
 
@@ -231,7 +231,9 @@ SUBSYSTEM_DEF(garbage)
 		return
 	var/queue_time = world.time
 
-	var/refid = text_ref(D)
+	// The ref as two numbers, its type byte and its index: ref text kept for every qdel, rising for new datums, made BYOND rebuild
+	// its string table every ~982 of them (about 100 ms each). Not text_ref(), which keeps the text on the datum.
+	var/ref_hex = copytext("\ref[D]", 4, -1)
 	var/static/uid = 0
 	if(D.gc_destroyed <= 0)
 		uid = WRAP(uid + 1, 1, SHORT_REAL_LIMIT - 1)
@@ -239,7 +241,7 @@ SUBSYSTEM_DEF(garbage)
 
 	var/list/queue = queues[level]
 
-	queue[++queue.len] = list(queue_time, refid, D.gc_destroyed) // not += for byond reasons
+	queue[++queue.len] = list(queue_time, text2num(copytext(ref_hex, 1, -6), 16), D.gc_destroyed, text2num(copytext(ref_hex, -6), 16)) // not += for byond reasons
 
 //this is mainly to separate things profile wise.
 /datum/controller/subsystem/garbage/proc/HardDelete(datum/D)
