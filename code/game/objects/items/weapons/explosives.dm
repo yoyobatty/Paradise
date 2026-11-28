@@ -193,6 +193,9 @@
 	/// Will the explosion cause a breach. C4 placed on floors will always cause a breach, regardless of this value.
 	var/ex_breach = FALSE
 
+/// pile_blast(): the most loose C4 that go off together in one blast
+#define C4_PILE_MAX 50
+
 /obj/item/grenade/plastic/c4/Initialize(mapload)
 	. = ..()
 	desc += SPAN_NOTICE("<br><b>Use [src] in-hand</b> to adjust the detonation timer.")
@@ -220,9 +223,33 @@
 	if(location)
 		if(shaped && aim_dir)
 			location = get_step(get_step(location, aim_dir), aim_dir) //Move the explosion location two steps away from the target when using a shaped c4
-		explosion(location, ex_devastate, ex_heavy, ex_light, breach = ex_breach, cause = name)
+		var/list/blast = target_atom ? list(ex_devastate, ex_heavy, ex_light) : pile_blast(location)
+		explosion(location, blast[1], blast[2], blast[3], breach = ex_breach, cause = name)
 
 	qdel(src)
+
+/// Loose C4 lying with this one goes off in the same blast. It reaches the cube root of how many further.
+/obj/item/grenade/plastic/c4/proc/pile_blast(turf/location)
+	var/count = 1
+	var/list/strongest = list(ex_devastate, ex_heavy, ex_light)
+	for(var/obj/item/grenade/plastic/c4/other in location)
+		if(other == src || other.target_atom || QDELETED(other))
+			continue
+		if(count >= C4_PILE_MAX)
+			break
+		count++
+		if(other.ex_light + other.ex_heavy + other.ex_devastate > strongest[1] + strongest[2] + strongest[3])
+			strongest = list(other.ex_devastate, other.ex_heavy, other.ex_light)
+		qdel(other)
+	if(count == 1)
+		return strongest
+	log_game("[count] loose C4 went off together at [AREACOORD(location)]")
+	// Heavy and devastation rings come in as the pile grows: half and a quarter of the light reach, less a tile and a half
+	var/reach = count ** (1 / 3)
+	var/light = strongest[3] * reach
+	var/heavy = max(strongest[2] * reach, light / 2 - 1.5)
+	var/devastating = max(strongest[1] * reach, light / 4 - 1.5)
+	return list(round(devastating, 0.1), round(heavy, 0.1), round(light, 0.1))
 
 // X4 is an upgraded directional variant of c4 which is relatively safe to be standing next to. And much less safe to be standing on the other side of.
 // C4 is intended to be used for infiltration, and destroying tech. X4 is intended to be used for heavy breaching and tight spaces.
@@ -304,3 +331,5 @@
 //Used so the effect is visable for overlay purposes, but not show on right click with a broken sprite
 /obj/effect/plastic
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
+#undef C4_PILE_MAX
