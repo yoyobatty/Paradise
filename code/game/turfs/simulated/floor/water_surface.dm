@@ -61,6 +61,44 @@ GLOBAL_LIST_INIT(pool_surface_colours, list(
 		made[key] = appearance
 		. = appearance
 
+/// Pieces of the pool look that run across tiles, so every tile shows the same moment of them, see pool_look_source
+GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
+
+/// Gets a tile's copy of one of the pool look's animated pieces, made once and shared.
+/// The copy shows the player's own hidden source for that piece, so all tiles are in step however late they were seen
+/proc/get_pool_look_copy(state, plane, colour = null, alpha = 255)
+	var/static/list/made = list()
+	var/key = "[state]|[plane]|[colour]|[alpha]"
+	. = made[key]
+	if(!.)
+		var/mutable_appearance/copy = mutable_appearance(null, null, FLOAT_LAYER, plane = plane, alpha = alpha)
+		copy.render_source = "*pool_look_[state]"
+		copy.color = colour
+		// Light: added onto what's under it
+		if(colour)
+			copy.blend_mode = BLEND_ADD
+		made[key] = copy
+		. = copy
+
+/// Gets a sprite from icons/turf/floors/pool_looks.dmi, made once and shared
+/proc/get_pool_look_appearance(state, plane, layer = FLOAT_LAYER)
+	var/static/list/made = list()
+	var/key = "[state]|[plane]|[layer]"
+	. = made[key]
+	if(!.)
+		. = made[key] = mutable_appearance('icons/turf/floors/pool_looks.dmi', state, layer, plane = plane)
+
+/// One animated piece of the pool look, hidden on a player's screen: the pool's tiles copy it, see get_pool_look_copy()
+/atom/movable/screen/pool_look_source
+	icon = 'icons/turf/floors/pool_looks.dmi'
+	screen_loc = "1,1"
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+
+/atom/movable/screen/pool_look_source/Initialize(mapload, state)
+	. = ..()
+	icon_state = state
+	render_target = "*pool_look_[state]"
+
 /// Gets a pool sprite state as an icon for filters, made once
 /proc/get_pool_filter_icon(state)
 	var/static/list/made = list()
@@ -77,9 +115,11 @@ GLOBAL_LIST_INIT(pool_surface_colours, list(
 	underlays += get_pool_appearance(GLOB.pool_edge_floors[edge_style], POOL_FLOOR_PLANE)
 	// Shafts of light down through the water. The light on the floor is added in update_depth()
 	var/list/light = GLOB.pool_caustic_colours[water_look]
-	overlays += get_pool_appearance("rays_[x % 4][3 - y % 4]", WATER_RAYS_PLANE, FLOAT_LAYER, light[1], light[2])
-	// Glints, repeating every 4x4 tiles
-	overlays += get_pool_appearance("sparkle_[x % 4][3 - y % 4]", WATER_SHINE_PLANE)
+	overlays += get_pool_appearance("rays_[x % 4][3 - y % 4]", WATER_RAYS_PLANE, FLOAT_LAYER, light[1], round(light[2] * 0.45))
+	// Glints flashing now and then, and thin ripple lines spreading on the surface, repeating every 4x4 tiles
+	// On the water plane, which nothing bends: bending one-pixel lines made them clump bright and vanish
+	overlays += get_pool_look_appearance("sparkles-[x % 4]-[y % 4]", WATER_PLANE)
+	overlays += get_pool_look_copy("ripples-[x % 4]-[y % 4]", WATER_PLANE)
 	// Foam flecks, which only show at the water's edges and on steep waves
 	overlays += get_pool_appearance("foam_[x % 4][3 - y % 4]", WATER_FOAM_PLANE)
 	// Bubbles rise now and then on a few tiles
@@ -98,6 +138,11 @@ GLOBAL_LIST_INIT(pool_surface_colours, list(
 		get_pool_appearance("[base_icon_state]_water-[junction]", FLOAT_PLANE, FLOAT_LAYER, surface[1], surface[2]),
 		get_pool_appearance("[base_icon_state]_water-[junction]", WATER_MASK_PLANE),
 	)
+	// A pool's waterline lapping at the coping, and its north inner wall seen from the south
+	if(edge_style == "coping" || edge_style == "deck")
+		new_overlays += get_pool_look_appearance("[base_icon_state]_laps-[junction]", WATER_SHINE_PLANE)
+		if(!(junction & NORTH))
+			new_overlays += get_pool_look_appearance("[base_icon_state]_wall-[junction]", FLOAT_PLANE)
 	// With dry land south, the near edge is drawn over anyone in the pool so their legs don't show over it
 	if(!(junction & SOUTH))
 		new_overlays += get_pool_appearance("[base_icon_state]_lip-[junction]", GAME_PLANE, ABOVE_MOB_LAYER + 0.01)
@@ -140,8 +185,13 @@ GLOBAL_LIST_INIT(pool_surface_colours, list(
 	// Light on the floor, fainter in deeper water. An overlay, so it's drawn over the depth's darkening
 	var/depth = clamp(round((depths[1] + depths[2] + depths[3] + depths[4]) / 4, 1), 0, POOL_MAX_DEPTH)
 	var/list/light = GLOB.pool_caustic_colours[water_look]
-	var/mutable_appearance/new_caustics = get_pool_appearance("caustics_[x % 4][3 - y % 4]", POOL_FLOOR_PLANE, FLOAT_LAYER, light[1], round(light[2] * GLOB.pool_caustic_fade[depth + 1]))
-	if(new_caustics != pool_caustics)
+	var/fade = round(light[2] * GLOB.pool_caustic_fade[depth + 1])
+	// Two webs of light drifting through each other, the finer one in drifting bright patches
+	var/list/new_caustics = list(
+		get_pool_look_copy("causticsb-[x % 4]-[y % 4]", WATER_PLANE, light[1], fade),
+		get_pool_look_copy("causticsa-[x % 4]-[y % 4]", WATER_PLANE, light[1], fade),
+	)
+	if(!pool_caustics || new_caustics[1] != pool_caustics[1])
 		if(pool_caustics)
 			overlays -= pool_caustics
 		overlays += new_caustics
@@ -445,12 +495,17 @@ GLOBAL_DATUM(water_effects_watcher, /datum/water_effects_watcher)
 		var/near = !!(T && water_effects_near(T))
 		if(near != hud.water_effects_on)
 			hud.set_water_effects(near)
-		else if(!near)
+		else if(near)
+			// Players start with the water effects on, so a new player by water gets the pool look's sources here
+			if(!hud.pool_look_sources || !(hud.pool_look_sources[1] in C.screen))
+				hud.set_pool_look_sources(TRUE)
+		else
 			// Refreshing the hud puts every plane master back on the screen
 			hud.remove_water_planes()
 
 /datum/hud/proc/set_water_effects(on)
 	water_effects_on = on
+	set_pool_look_sources(on)
 	for(var/plane in plane_masters)
 		var/atom/movable/screen/plane_master/master = plane_masters[plane]
 		if(!master.water_effect)
@@ -468,6 +523,23 @@ GLOBAL_DATUM(water_effects_watcher, /datum/water_effects_watcher)
 	var/atom/movable/screen/plane_master/lighting_master = plane_masters["[LIGHTING_PLANE]"]
 	if(lighting_master)
 		lighting_master.render_target = on ? LIGHTING_PLANE_RENDER_TARGET : null
+
+/// Puts the pool look's animated sources on this player's screen, all at once so they run in step, or takes them off
+/datum/hud/proc/set_pool_look_sources(on)
+	var/client/viewer = mymob?.client
+	if(!viewer)
+		return
+	if(!on)
+		if(pool_look_sources)
+			viewer.screen -= pool_look_sources
+		return
+	if(!pool_look_sources)
+		pool_look_sources = list()
+		for(var/piece in GLOB.pool_look_synced)
+			for(var/px in 0 to 3)
+				for(var/py in 0 to 3)
+					pool_look_sources += new /atom/movable/screen/pool_look_source(null, "[piece]-[px]-[py]")
+	viewer.screen |= pool_look_sources
 
 /// Takes the shown water planes off the player's screen, since each costs a full screen pass every frame
 /datum/hud/proc/remove_water_planes()

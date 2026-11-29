@@ -123,7 +123,7 @@
 	/// The darkening for how far the tile is from dry land, swapped when land nearby changes
 	var/mutable_appearance/pool_depth_underlay
 	/// The light on the pool floor, swapped when the depth changes
-	var/mutable_appearance/pool_caustics
+	var/list/pool_caustics
 	/// The waves of the pool this tile is part of
 	var/datum/pool_waves/waves
 

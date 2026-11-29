@@ -6,6 +6,8 @@
 
 /datum/hud
 	var/mob/mymob
+	/// The pool look's animated sources on this player's screen, see /datum/hud/proc/set_pool_look_sources()
+	var/list/pool_look_sources
 
 	/// Used for the HUD toggle (F12)
 	var/hud_shown = TRUE
@@ -149,6 +151,7 @@
 	nightvisionicon = null
 
 	QDEL_LIST_ASSOC_VAL(plane_masters)
+	QDEL_LIST_CONTENTS(pool_look_sources)
 	QDEL_LIST_ASSOC_VAL(plane_master_controllers)
 
 	mymob = null
