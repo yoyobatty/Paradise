@@ -11,6 +11,8 @@
 	var/lava_effects_off = TRUE
 	/// How far this plane flows with hot lava's two flow maps, in pixels, see start_lava_flow()
 	var/lava_flow_size = 0
+	/// Has the player turned distortion effects off? Then no heat haze or warps, and lava doesn't flow
+	var/distortion_off = FALSE
 	/// How long one wave of this plane's flow takes to pass
 	var/lava_flow_period = LAVA_FLOW_PERIOD
 	/// Does this plane use the two flow maps the other way round, so its waves differ from the other planes'?
@@ -44,6 +46,15 @@
 //Why do plane masters need a backdrop sometimes? Read http://www.byond.com/forum/?post=2141928
 //Trust me, you need one. Period. If you don't think you do, you're doing something extremely wrong.
 /atom/movable/screen/plane_master/proc/backdrop(mob/mymob)
+	distortion_off = !!(mymob?.client?.prefs?.toggles3 & PREFTOGGLE_3_DISABLE_DISTORTION)
+	if(distortion_off)
+		remove_filter(list("displace", "lava_flow_a", "lava_flow_b"))
+		return
+	if(lava_flow_size)
+		start_lava_flow()
+	// Hidden lava planes are maps and masks: bending them with the heat haze is a full screen pass for nothing
+	if(lava_effect && copytext(render_target, 1, 2) == "*")
+		return
 	addtimer(CALLBACK(src, TYPE_PROC_REF(/atom, add_filter), "displace", 1, displacement_map_filter(render_source = GRAVITY_PULSE_RENDER_TARGET, size = 10)), 2 SECONDS)//Why a timer vs just apply on initialize / async? I don't know. It just can't be, neither works correctly. Don't lower below 2 seconds unless you can see effects through walls with no issue.
 
 /atom/movable/screen/plane_master/floor
@@ -249,9 +260,9 @@
 /atom/movable/screen/plane_master/lava_glow/Initialize(mapload)
 	. = ..()
 	// Tight, bright glow around the molten rock
-	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 4, offset = 2, alpha = 255))
+	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 3, offset = 2, alpha = 255))
 	// Wider, fainter glow that pulses, see update_filters()
-	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 16, offset = 2, alpha = LAVA_GLOW_WIDE_LOW))
+	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 10, offset = 2, alpha = LAVA_GLOW_WIDE_LOW))
 	// Only glow around the lava, the lava itself is already full bright from the emissive plane
 	add_filter("not_over_lava", 3, alpha_mask_filter(render_source = EMISSIVE_RENDER_TARGET, flags = MASK_INVERSE))
 	// Don't glow over mobs or objects in front of the lava
@@ -488,7 +499,7 @@
 		filters = null
 		return
 	. = ..()
-	if(lava_flow_size)
+	if(lava_flow_size && !distortion_off)
 		start_lava_flow()
 
 /// Starts this plane flowing: the two flow map sizes going round as cos and sin make their waves travel
