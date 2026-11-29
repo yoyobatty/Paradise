@@ -84,6 +84,8 @@
 	name = "coastline"
 	desc = "Tide's high tonight. Charge your batons."
 	icon_state = "sandwater_t"
+	/// The shore's look: "t" for the sand the waves wash up, "b" for the shallows next to it, see setup_shore_wash()
+	var/shore_part = "t"
 	baseturf = /turf/simulated/floor/beach/coastline_t
 	footstep = FOOTSTEP_WATER
 	barefootstep = FOOTSTEP_WATER
@@ -93,11 +95,29 @@
 /turf/simulated/floor/beach/coastline_b
 	name = "coastline"
 	icon_state = "sandwater_b"
+	/// The shore's look, see /turf/simulated/floor/beach/coastline_t
+	var/shore_part = "b"
 	baseturf = /turf/simulated/floor/beach/coastline_b
 	footstep = FOOTSTEP_WATER
 	barefootstep = FOOTSTEP_WATER
 	clawfootstep = FOOTSTEP_WATER
 	heavyfootstep = FOOTSTEP_WATER
+
+/turf/simulated/floor/beach/coastline_t/Initialize(mapload)
+	. = ..()
+	setup_shore_wash(shore_part)
+
+/turf/simulated/floor/beach/coastline_t/Destroy()
+	remove_water_effect_tile(src)
+	return ..()
+
+/turf/simulated/floor/beach/coastline_b/Initialize(mapload)
+	. = ..()
+	setup_shore_wash(shore_part)
+
+/turf/simulated/floor/beach/coastline_b/Destroy()
+	remove_water_effect_tile(src)
+	return ..()
 
 /// TODO - Refactor water so they share the same parent type - Or alternatively component something like that
 /turf/simulated/floor/beach/water
@@ -126,6 +146,12 @@
 	var/list/pool_caustics
 	/// The waves of the pool this tile is part of
 	var/datum/pool_waves/waves
+	/// Is this water a sea, joined to a coastline? Then it has a sand floor and sea colours, see is_sea_water()
+	var/sea = FALSE
+	/// The depth's colours over the surface, swapped when the depth changes
+	var/mutable_appearance/sea_depth_tint
+	/// The pool's tiles calmed for the water's depth, swapped when the depth changes
+	var/mutable_appearance/pool_calm
 
 /turf/simulated/floor/beach/water/Initialize(mapload)
 	// Set before the parent call, so the turf is queued to pick its edges
@@ -134,6 +160,9 @@
 			water_look = "pool"
 		if("seadeep")
 			water_look = "deep"
+	if(water_look && is_sea_water())
+		sea = TRUE
+		edge_style = "sand"
 	if(water_look)
 		if(!(edge_style in GLOB.pool_edge_floors))
 			edge_style = initial(edge_style)

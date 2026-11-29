@@ -215,7 +215,7 @@
 	add_filter("normals", 1, layering_filter(render_source = WATER_RIPPLE_RENDER_TARGET))
 	// 1 + 0.18 * (how much it faces the light), so lit sides come out white and the multiply leaves them alone.
 	// Blue darkens less, so shade goes deeper blue, not grey
-	add_filter("shading", 2, color_matrix_filter(list(-0.108, -0.108, -0.072, 0, -0.144, -0.144, -0.096, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1.126, 1.126, 1.084, 0)))
+	add_filter("shading", 2, color_matrix_filter(list(-0.054, -0.054, -0.036, 0, -0.072, -0.072, -0.048, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1.063, 1.063, 1.042, 0)))
 	add_filter("water_mask", 3, alpha_mask_filter(render_source = WATER_MASK_RENDER_TARGET))
 
 /atom/movable/screen/plane_master/water_relief_light
@@ -233,7 +233,7 @@
 	. = ..()
 	add_filter("normals", 1, layering_filter(render_source = WATER_RIPPLE_RENDER_TARGET))
 	// Pale light, as strong as 0.18 * (how much it faces the light)
-	add_filter("shading", 2, color_matrix_filter(list(0, 0, 0, -0.108, 0, 0, 0, -0.144, 0, 0, 0, 0, 0, 0, 0, 0, 0.85, 0.97, 1, 0.126)))
+	add_filter("shading", 2, color_matrix_filter(list(0, 0, 0, -0.054, 0, 0, 0, -0.072, 0, 0, 0, 0, 0, 0, 0, 0, 0.85, 0.97, 1, 0.063)))
 	add_filter("water_mask", 3, alpha_mask_filter(render_source = WATER_MASK_RENDER_TARGET))
 
 /// Glints in the colour of the light on the water, drawn over the lighting by the above lighting plane

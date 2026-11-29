@@ -35,20 +35,59 @@ GLOBAL_LIST_INIT(pool_edge_floors, list(
 	"sand" = "floor_sand",
 ))
 
-/// Colour and alpha of the light on the pool floor for each look
+/// Colour and alpha of the light on the pool floor for each look, and for sea water
 GLOBAL_LIST_INIT(pool_caustic_colours, list(
-	"pool" = list("#B0FCF0", 255),
-	"deep" = list("#BEEBFF", 255),
+	"pool" = list("#8CFAF0", 255),
+	"deep" = list("#94F2FF", 255),
+	"sea" = list("#9FD0F0", 200),
 ))
 
 /// How much of the light on the pool floor is left under 0, 1, 2 and 3 tiles of water
 GLOBAL_LIST_INIT(pool_caustic_fade, list(1, 0.86, 0.72, 0.6))
 
-/// Colour and alpha of the water's surface for each look
+/// Colour and alpha of the water's surface for each look, and for sea water
 GLOBAL_LIST_INIT(pool_surface_colours, list(
-	"pool" = list("#00BAC4", 100),
-	"deep" = list("#3478BE", 125),
+	"pool" = list("#10C8E4", 95),
+	"deep" = list("#0EA2E6", 110),
+	"sea" = list("#2E70B8", 228),
 ))
+
+/// Which colours this water uses: its look's, or the sea's
+/turf/simulated/floor/beach/water/proc/colour_look()
+	return sea ? "sea" : water_look
+
+/// Is this water joined to a coastline, through other water? Looks by turf type, so it works however the map loads
+/turf/simulated/floor/beach/water/proc/is_sea_water()
+	var/list/seen = list()
+	seen[src] = TRUE
+	var/list/to_check = list(src)
+	while(length(to_check) && length(seen) < 400)
+		var/turf/here = to_check[length(to_check)]
+		to_check.len--
+		for(var/direction in GLOB.cardinal)
+			var/turf/next = get_step(here, direction)
+			if(!next || seen[next])
+				continue
+			if(istype(next, /turf/simulated/floor/beach/coastline_t) || istype(next, /turf/simulated/floor/beach/coastline_b))
+				return TRUE
+			if(istype(next, /turf/simulated/floor/beach/water))
+				seen[next] = TRUE
+				to_check += next
+	return FALSE
+
+/// Gives a coastline the sea's shore: waves washing up the sand, wet sand, shallows with crests rolling in
+/turf/simulated/floor/beach/proc/setup_shore_wash(part)
+	// The sprites face south: the dir is the way out to sea, a corner takes its north or south part
+	var/facing = (dir & (NORTH|SOUTH)) || dir
+	// Along the shore, four tiles of one strip, so the shore joins up and breaks at different moments
+	var/along = (facing & (NORTH|SOUTH)) ? x : y
+	icon = 'icons/turf/floors/sea_looks.dmi'
+	icon_state = "wash_[part][along % 4 + 1]"
+	dir = facing
+	if(part == "b")
+		overlays += get_pool_look_copy("seanet-[x % 4]-[y % 4]", FLOAT_PLANE, GLOB.pool_caustic_colours["sea"][1], 100)
+		overlays += get_pool_look_copy("ripples-[x % 4]-[y % 4]", FLOAT_PLANE)
+	add_water_effect_tile(src)
 
 /// Gets a pool sprite appearance, made once and shared by every tile
 /proc/get_pool_appearance(state, plane = FLOAT_PLANE, layer = FLOAT_LAYER, colour = null, alpha = 255)
@@ -62,7 +101,7 @@ GLOBAL_LIST_INIT(pool_surface_colours, list(
 		. = appearance
 
 /// Pieces of the pool look that run across tiles, so every tile shows the same moment of them, see pool_look_source
-GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
+GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples", "seanet"))
 
 /// Gets a tile's copy of one of the pool look's animated pieces, made once and shared.
 /// The copy shows the player's own hidden source for that piece, so all tiles are in step however late they were seen
@@ -79,6 +118,17 @@ GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
 			copy.blend_mode = BLEND_ADD
 		made[key] = copy
 		. = copy
+
+/// Gets a coloured, see-through copy of an appearance, made once and shared
+/proc/get_pool_tint(mutable_appearance/base, colour, alpha)
+	var/static/list/made = list()
+	var/key = "[base.icon_state]|[base.plane]|[colour]|[alpha]"
+	. = made[key]
+	if(!.)
+		var/mutable_appearance/tint = new(base)
+		tint.color = colour
+		tint.alpha = alpha
+		. = made[key] = tint
 
 /// Gets a sprite from icons/turf/floors/pool_looks.dmi, made once and shared
 /proc/get_pool_look_appearance(state, plane, layer = FLOAT_LAYER)
@@ -113,9 +163,6 @@ GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
 /// Adds the pool floor, light, glints, foam, bubbles, edges and depth to this tile
 /turf/simulated/floor/beach/water/proc/setup_pool_look()
 	underlays += get_pool_appearance(GLOB.pool_edge_floors[edge_style], POOL_FLOOR_PLANE)
-	// Shafts of light down through the water. The light on the floor is added in update_depth()
-	var/list/light = GLOB.pool_caustic_colours[water_look]
-	overlays += get_pool_appearance("rays_[x % 4][3 - y % 4]", WATER_RAYS_PLANE, FLOAT_LAYER, light[1], round(light[2] * 0.45))
 	// Glints flashing now and then, and thin ripple lines spreading on the surface, repeating every 4x4 tiles
 	// On the water plane, which nothing bends: bending one-pixel lines made them clump bright and vanish
 	overlays += get_pool_look_appearance("sparkles-[x % 4]-[y % 4]", WATER_PLANE)
@@ -132,7 +179,7 @@ GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
 /turf/simulated/floor/beach/water/proc/set_pool_edge_overlays(junction)
 	if(pool_edge_overlays)
 		overlays -= pool_edge_overlays
-	var/list/surface = GLOB.pool_surface_colours[water_look]
+	var/list/surface = GLOB.pool_surface_colours[colour_look()]
 	var/list/new_overlays = list(
 		// Over the pool floor and under mobs, who get their own water from the waist down
 		get_pool_appearance("[base_icon_state]_water-[junction]", FLOAT_PLANE, FLOAT_LAYER, surface[1], surface[2]),
@@ -156,9 +203,9 @@ GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
 		set_pool_edge_overlays(new_junction)
 		update_depth()
 
-/// Is this a turf the pool's depth is measured from?
+/// Is this a turf the pool's depth is measured from? The sea's shallows next to the shore count as water
 /turf/simulated/floor/beach/water/proc/is_pool_land(turf/T)
-	return !istype(T, /turf/simulated/floor/beach/water)
+	return !istype(T, /turf/simulated/floor/beach/water) && !istype(T, /turf/simulated/floor/beach/coastline_b)
 
 /// Shades the water deeper the farther each corner is from dry land, and dims the floor light to match
 /turf/simulated/floor/beach/water/proc/update_depth()
@@ -182,12 +229,31 @@ GLOBAL_LIST_INIT(pool_look_synced, list("causticsa", "causticsb", "ripples"))
 			underlays -= pool_depth_underlay
 		underlays += new_underlay
 		pool_depth_underlay = new_underlay
+	// The pool's tiles calmer the deeper it is, as seen through more water
+	var/average = (depths[1] + depths[2] + depths[3] + depths[4]) / 4
+	if(!sea)
+		var/mutable_appearance/new_calm = get_pool_look_appearance("solid", POOL_FLOOR_PLANE)
+		new_calm = get_pool_tint(new_calm, "#4595C7", round(40 + 20 * average))
+		if(new_calm != pool_calm)
+			if(pool_calm)
+				overlays -= pool_calm
+			overlays += new_calm
+			pool_calm = new_calm
 	// Light on the floor, fainter in deeper water. An overlay, so it's drawn over the depth's darkening
 	var/depth = clamp(round((depths[1] + depths[2] + depths[3] + depths[4]) / 4, 1), 0, POOL_MAX_DEPTH)
-	var/list/light = GLOB.pool_caustic_colours[water_look]
+	var/list/light = GLOB.pool_caustic_colours[colour_look()]
 	var/fade = round(light[2] * GLOB.pool_caustic_fade[depth + 1])
-	// Two webs of light drifting through each other, the finer one in drifting bright patches
-	var/list/new_caustics = list(
+	// Deeper blue further from the edge: the depth's colours over the surface, blended corner to corner
+	if(TRUE)
+		var/mutable_appearance/new_tint = get_pool_appearance("depth-[depths[1]][depths[2]][depths[3]][depths[4]]", FLOAT_PLANE)
+		if(new_tint != sea_depth_tint)
+			if(sea_depth_tint)
+				overlays -= sea_depth_tint
+			overlays += new_tint
+			sea_depth_tint = new_tint
+	// Two webs of light drifting through each other, the finer one in drifting bright patches. The sea has its own
+	// fine net, at the sea sprite's scale
+	var/list/new_caustics = sea ? list(get_pool_look_copy("seanet-[x % 4]-[y % 4]", FLOAT_PLANE, light[1], round(fade * 0.6))) : list(
 		get_pool_look_copy("causticsb-[x % 4]-[y % 4]", WATER_PLANE, light[1], fade),
 		get_pool_look_copy("causticsa-[x % 4]-[y % 4]", WATER_PLANE, light[1], fade),
 	)

@@ -89,6 +89,10 @@
 	if(is_reflective_water(src))
 		make_reflective()
 		add_water_effect_tile(src)
+		// The sea's light drifting through it, ripples and glints, as on the beach
+		overlays += get_pool_look_copy("causticsa-[x % 4]-[y % 4]", FLOAT_PLANE, GLOB.pool_caustic_colours["sea"][1], 110)
+		overlays += get_pool_look_copy("ripples-[x % 4]-[y % 4]", FLOAT_PLANE)
+		overlays += get_pool_look_appearance("sparkles-[x % 4]-[y % 4]", FLOAT_PLANE)
 
 /turf/simulated/floor/beach/away/water/Destroy()
 	if(is_reflective_water(src))
