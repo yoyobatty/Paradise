@@ -9,6 +9,24 @@
 #define PLANE_SPACE -95
 #define PLANE_SPACE_PARALLAX -90
 
+/// Hidden planes with the two maps that make hot lava flow, see /atom/movable/screen/plane_master/proc/start_lava_flow()
+#define LAVA_FLOW_B_PLANE -26
+#define LAVA_FLOW_B_RENDER_TARGET "*LAVA_FLOW_B_RENDER_TARGET"
+#define LAVA_FLOW_A_PLANE -25
+#define LAVA_FLOW_A_RENDER_TARGET "*LAVA_FLOW_A_RENDER_TARGET"
+/// Furthest hot lava's molten layers move as they flow, in pixels, and how long one wave takes to pass
+#define LAVA_FLOW_SIZE 5
+#define LAVA_FLOW_PERIOD (7 SECONDS)
+/// The same for its two heat layers, which slide over each other so the layers' blobs grow, shrink, merge and split
+#define LAVA_HEAT_FLOW_SIZE 16
+#define LAVA_HEAT_FLOW_PERIOD (9 SECONDS)
+#define LAVA_HEAT_B_FLOW_SIZE 28
+#define LAVA_HEAT_B_FLOW_PERIOD (21 SECONDS)
+/// The same for its two caustic layers, which slide through each other
+#define LAVA_CAUSTIC_FLOW_SIZE 4
+#define LAVA_CAUSTIC_FLOW_PERIOD (9 SECONDS)
+#define LAVA_CAUSTIC_B_FLOW_SIZE 6
+#define LAVA_CAUSTIC_B_FLOW_PERIOD (13 SECONDS)
 /// Hidden plane with sparks rising off lava, drawn over the lighting
 #define LAVA_EMBER_PLANE -24
 #define LAVA_EMBER_RENDER_TARGET "*LAVA_EMBER_RENDER_TARGET"
@@ -18,6 +36,34 @@
 /// Alpha range of lava's wide glow as it pulses (0-255)
 #define LAVA_GLOW_WIDE_LOW 120
 #define LAVA_GLOW_WIDE_HIGH 190
+
+/// Hidden plane with the trails' cooling order near the lava, cut to whole pixels: the mask the trail layer shows through
+#define LAVA_TRAIL_ORDER_PLANE -22
+#define LAVA_TRAIL_ORDER_RENDER_TARGET "*LAVA_TRAIL_ORDER_RENDER_TARGET"
+/// Hidden planes with hot lava's two heat layers, and the masks their sum makes: white-hot, cooler, rock, near the lava
+#define LAVA_HEAT_B_PLANE -21
+#define LAVA_HEAT_B_RENDER_TARGET "*LAVA_HEAT_B_RENDER_TARGET"
+#define LAVA_HEAT_PLANE -20
+#define LAVA_HEAT_RENDER_TARGET "*LAVA_HEAT_RENDER_TARGET"
+#define LAVA_HOT_MASK_PLANE -19
+#define LAVA_HOT_MASK_RENDER_TARGET "*LAVA_HOT_MASK_RENDER_TARGET"
+#define LAVA_RED_MASK_PLANE -18
+#define LAVA_RED_MASK_RENDER_TARGET "*LAVA_RED_MASK_RENDER_TARGET"
+#define LAVA_CRUST_MASK_PLANE -17
+#define LAVA_CRUST_MASK_RENDER_TARGET "*LAVA_CRUST_MASK_RENDER_TARGET"
+#define LAVA_NEAR_MASK_PLANE -16
+#define LAVA_NEAR_MASK_RENDER_TARGET "*LAVA_NEAR_MASK_RENDER_TARGET"
+/// Hot lava itself with its molten layer, then cooler lava, two caustic layers, white-hot, rock, the rock's glow and
+/// trails near the lava, and the cooling towards the shore over all of them, under the floor plane
+#define LAVA_PLANE -15
+#define LAVA_RED_PLANE -14
+#define LAVA_CAUSTIC_A_PLANE -13
+#define LAVA_CAUSTIC_B_PLANE -12
+#define LAVA_HOT_PLANE -11
+#define LAVA_CRUST_PLANE -10
+#define LAVA_ROCK_GLOW_PLANE -9
+#define LAVA_TRAIL_PLANE -8
+#define LAVA_COOLING_PLANE -7
 
 #define FLOOR_PLANE -6
 #define FLOOR_OVERLAY_PLANE -5

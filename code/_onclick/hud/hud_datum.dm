@@ -258,6 +258,10 @@
 		var/atom/movable/screen/plane_master/PM = plane_masters[thing]
 		PM.backdrop(mymob)
 		mymob.client?.screen += PM
+	// Lava on screen needs its layers' masks at once, not at the watcher's next check
+	var/turf/here = get_turf(mymob)
+	if(!lava_effects_on && here && lava_effects_near(here))
+		set_lava_effects(TRUE)
 	if(!lava_effects_on)
 		remove_lava_planes()
 

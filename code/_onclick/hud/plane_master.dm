@@ -9,6 +9,31 @@
 	var/lava_effect = FALSE
 	/// Is lava's bloom off right now? Starts off, see /datum/lava_effects_watcher
 	var/lava_effects_off = TRUE
+	/// How far this plane flows with hot lava's two flow maps, in pixels, see start_lava_flow()
+	var/lava_flow_size = 0
+	/// How long one wave of this plane's flow takes to pass
+	var/lava_flow_period = LAVA_FLOW_PERIOD
+	/// Does this plane use the two flow maps the other way round, so its waves differ from the other planes'?
+	var/lava_flow_swapped = FALSE
+	/// Render target of the mask a hot lava layer shows through
+	var/lava_mask_target
+	/// Render target of a second mask it shows through as well
+	var/lava_second_mask_target
+	/// Does the layer show where its mask isn't, instead of where it is?
+	var/lava_mask_inverse = FALSE
+	/// Colour matrix turning hot lava's heat map (red, times alpha) into a layer's mask in alpha
+	var/list/lava_threshold
+
+/atom/movable/screen/plane_master/Initialize(mapload)
+	. = ..()
+	if(lava_mask_target)
+		add_filter("splat", 3, alpha_mask_filter(render_source = lava_mask_target, flags = lava_mask_inverse ? MASK_INVERSE : null))
+	if(lava_second_mask_target)
+		add_filter("splat_second", 4, alpha_mask_filter(render_source = lava_second_mask_target))
+	if(lava_threshold)
+		add_filter("heat", 1, layering_filter(render_source = LAVA_HEAT_RENDER_TARGET))
+		add_filter("heat_b", 2, layering_filter(render_source = LAVA_HEAT_B_RENDER_TARGET, blend_mode = BLEND_ADD))
+		add_filter("threshold", 3, color_matrix_filter(lava_threshold))
 
 /atom/movable/screen/plane_master/proc/Show(override)
 	alpha = override || show_alpha
@@ -248,6 +273,183 @@
 	. = ..()
 	alpha = on ? 255 : 0
 
+/// Hot lava itself, with its molten layer, flowing gently
+/atom/movable/screen/plane_master/lava
+	name = "lava plane master"
+	plane = LAVA_PLANE
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+	lava_flow_size = LAVA_FLOW_SIZE
+
+/// White-hot lava where the heat map is hottest, flowing with the molten layer under it
+/atom/movable/screen/plane_master/lava_hot
+	name = "white-hot lava plane master"
+	plane = LAVA_HOT_PLANE
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+	lava_flow_size = LAVA_FLOW_SIZE
+	lava_mask_target = LAVA_HOT_MASK_RENDER_TARGET
+
+/// Cooler, darker lava where the heat map is cooler, flowing with the molten layer
+/atom/movable/screen/plane_master/lava_red
+	name = "cooling lava plane master"
+	plane = LAVA_RED_PLANE
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+	lava_flow_size = LAVA_FLOW_SIZE
+	lava_mask_target = LAVA_RED_MASK_RENDER_TARGET
+
+/// Bright veins added over the lava, sliding through the second caustic layer, fading out where the lava is cooler
+/atom/movable/screen/plane_master/lava_caustic_a
+	name = "lava caustic plane master"
+	plane = LAVA_CAUSTIC_A_PLANE
+	appearance_flags = PLANE_MASTER
+	blend_mode = BLEND_ADD
+	lava_effect = TRUE
+	lava_flow_size = LAVA_CAUSTIC_FLOW_SIZE
+	lava_flow_period = LAVA_CAUSTIC_FLOW_PERIOD
+	lava_mask_target = LAVA_RED_MASK_RENDER_TARGET
+	lava_mask_inverse = TRUE
+
+/// The second layer of bright veins, larger, moving further, slower and the other way round from the first
+/atom/movable/screen/plane_master/lava_caustic_b
+	name = "lava caustic plane master"
+	plane = LAVA_CAUSTIC_B_PLANE
+	appearance_flags = PLANE_MASTER
+	blend_mode = BLEND_ADD
+	lava_effect = TRUE
+	lava_flow_size = LAVA_CAUSTIC_B_FLOW_SIZE
+	lava_flow_period = LAVA_CAUSTIC_B_FLOW_PERIOD
+	lava_flow_swapped = TRUE
+	lava_mask_target = LAVA_RED_MASK_RENDER_TARGET
+	lava_mask_inverse = TRUE
+
+/// Bits of crust where the heat map is coolest, coming up crisp in clusters and sinking again as it moves
+/atom/movable/screen/plane_master/lava_crust
+	name = "lava crust plane master"
+	plane = LAVA_CRUST_PLANE
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+	lava_mask_target = LAVA_CRUST_MASK_RENDER_TARGET
+
+/// Hidden plane with hot lava's first heat layer, half the weights for its layers, moving with the two flow maps
+/atom/movable/screen/plane_master/lava_heat
+	name = "lava heat plane master"
+	plane = LAVA_HEAT_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_HEAT_RENDER_TARGET
+	lava_effect = TRUE
+	lava_flow_size = LAVA_HEAT_FLOW_SIZE
+	lava_flow_period = LAVA_HEAT_FLOW_PERIOD
+
+/// Hidden plane with hot lava's second heat layer, moving further, slower and the other way round from the first
+/atom/movable/screen/plane_master/lava_heat_b
+	name = "lava heat plane master"
+	plane = LAVA_HEAT_B_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_HEAT_B_RENDER_TARGET
+	lava_effect = TRUE
+	lava_flow_size = LAVA_HEAT_B_FLOW_SIZE
+	lava_flow_period = LAVA_HEAT_B_FLOW_PERIOD
+	lava_flow_swapped = TRUE
+
+/// Hidden plane with only filters: the white-hot layer's mask, where the heat map is over 0.671
+/atom/movable/screen/plane_master/lava_hot_mask
+	name = "white-hot lava mask plane master"
+	plane = LAVA_HOT_MASK_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_HOT_MASK_RENDER_TARGET
+	lava_effect = TRUE
+	lava_threshold = list(0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -20.134, 0, 0, 0, 0)
+
+/// Hidden plane with only filters: the cooler lava's mask, where the heat map is under 0.516
+/atom/movable/screen/plane_master/lava_red_mask
+	name = "cooling lava mask plane master"
+	plane = LAVA_RED_MASK_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_RED_MASK_RENDER_TARGET
+	lava_effect = TRUE
+	lava_threshold = list(0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.484, 0, 0, 0, 0)
+
+/// Hidden plane with only filters: the rock's mask, where the heat map is under 0.418, with a sharp edge
+/atom/movable/screen/plane_master/lava_crust_mask
+	name = "lava crust mask plane master"
+	plane = LAVA_CRUST_MASK_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_CRUST_MASK_RENDER_TARGET
+	lava_effect = TRUE
+	lava_threshold = list(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16.719, 0, 0, 0, 0)
+
+/// Hidden plane with only filters: how near the lava's edge the rock is, 1 at the edge to 0 at 0.12 cooler (heat 0.298)
+/atom/movable/screen/plane_master/lava_near_mask
+	name = "lava edge mask plane master"
+	plane = LAVA_NEAR_MASK_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_NEAR_MASK_RENDER_TARGET
+	lava_effect = TRUE
+	lava_threshold = list(0, 0, 0, 8.333, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2.483, 0, 0, 0, 0)
+
+/// A subtle orange glow added on the rock near the lava, strongest at its edge
+/atom/movable/screen/plane_master/lava_rock_glow
+	name = "lava rock glow plane master"
+	plane = LAVA_ROCK_GLOW_PLANE
+	appearance_flags = PLANE_MASTER
+	blend_mode = BLEND_ADD
+	lava_effect = TRUE
+	lava_mask_target = LAVA_CRUST_MASK_RENDER_TARGET
+	lava_second_mask_target = LAVA_NEAR_MASK_RENDER_TARGET
+
+/// What lava leaves on the rock near it: pooled cracks, edge film, specks, each pixel there or not as the rock cools
+/atom/movable/screen/plane_master/lava_trail
+	name = "lava trail plane master"
+	plane = LAVA_TRAIL_PLANE
+	appearance_flags = PLANE_MASTER
+	lava_effect = TRUE
+	lava_mask_target = LAVA_CRUST_MASK_RENDER_TARGET
+	lava_second_mask_target = LAVA_TRAIL_ORDER_RENDER_TARGET
+
+/atom/movable/screen/plane_master/lava_trail/Initialize(mapload)
+	. = ..()
+	add_filter("glow", 6, bloom_filter(threshold = "#000000", size = 1, offset = 1, alpha = 120))
+
+/// Hidden plane with each trail pixel's cooling order, times how near the lava it is, cut to whole pixels over 0.2
+/atom/movable/screen/plane_master/lava_trail_order
+	name = "lava trail order plane master"
+	plane = LAVA_TRAIL_ORDER_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_TRAIL_ORDER_RENDER_TARGET
+	lava_effect = TRUE
+	lava_mask_target = LAVA_NEAR_MASK_RENDER_TARGET
+
+/atom/movable/screen/plane_master/lava_trail_order/Initialize(mapload)
+	. = ..()
+	// Only the alpha matters here, it's a mask
+	add_filter("cooled", 5, color_matrix_filter(list(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 1, 1, 1, -8)))
+
+/// Lava cooling towards the shore, multiplied over all its layers: orange, dark red, near black at the rock
+/atom/movable/screen/plane_master/lava_cooling
+	name = "lava cooling plane master"
+	plane = LAVA_COOLING_PLANE
+	appearance_flags = PLANE_MASTER
+	blend_mode = BLEND_MULTIPLY
+	lava_effect = TRUE
+
+/// Hidden plane with hot lava's first flow map, read by start_lava_flow()
+/atom/movable/screen/plane_master/lava_flow_a
+	name = "lava flow plane master"
+	plane = LAVA_FLOW_A_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_FLOW_A_RENDER_TARGET
+	lava_effect = TRUE
+
+/// Hidden plane with hot lava's second flow map, a quarter wave on from the first
+/atom/movable/screen/plane_master/lava_flow_b
+	name = "lava flow plane master"
+	plane = LAVA_FLOW_B_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_FLOW_B_RENDER_TARGET
+	lava_effect = TRUE
+
 /// Hidden plane with sparks rising off lava, glowing. The above lighting plane master draws it, so they're never dimmed
 /atom/movable/screen/plane_master/lava_embers
 	name = "lava embers plane master"
@@ -285,7 +487,40 @@
 	if(lava_effect && lava_effects_off)
 		filters = null
 		return
-	return ..()
+	. = ..()
+	if(lava_flow_size)
+		start_lava_flow()
+
+/// Starts this plane flowing: the two flow map sizes going round as cos and sin make their waves travel
+/atom/movable/screen/plane_master/proc/start_lava_flow()
+	var/first = lava_flow_swapped ? LAVA_FLOW_B_RENDER_TARGET : LAVA_FLOW_A_RENDER_TARGET
+	var/second = lava_flow_swapped ? LAVA_FLOW_A_RENDER_TARGET : LAVA_FLOW_B_RENDER_TARGET
+	if(!filter_data?["lava_flow_a"])
+		// First time on: add both before building the filters once, which calls this again
+		LAZYINITLIST(filter_data)
+		filter_data["lava_flow_a"] = list("type" = "displace", "render_source" = first, "size" = lava_flow_size, "priority" = 0)
+		filter_data["lava_flow_b"] = list("type" = "displace", "render_source" = second, "size" = 0, "priority" = 0)
+		update_filters()
+		return
+	// By render source: get_filter() could hand back another of the plane's filters
+	var/flow_a
+	var/flow_b
+	for(var/dm_filter/flow as anything in filters)
+		if(flow.render_source == first)
+			flow_a = flow
+		else if(flow.render_source == second)
+			flow_b = flow
+	if(!flow_a || !flow_b)
+		return
+	var/quarter = lava_flow_period / 4
+	animate(flow_a, size = 0, time = quarter, loop = -1, easing = SINE_EASING | EASE_IN)
+	animate(size = -lava_flow_size, time = quarter, easing = SINE_EASING | EASE_OUT)
+	animate(size = 0, time = quarter, easing = SINE_EASING | EASE_IN)
+	animate(size = lava_flow_size, time = quarter, easing = SINE_EASING | EASE_OUT)
+	animate(flow_b, size = lava_flow_size, time = quarter, loop = -1, easing = SINE_EASING | EASE_OUT)
+	animate(size = 0, time = quarter, easing = SINE_EASING | EASE_IN)
+	animate(size = -lava_flow_size, time = quarter, easing = SINE_EASING | EASE_OUT)
+	animate(size = 0, time = quarter, easing = SINE_EASING | EASE_IN)
 
 /// Turns lava's bloom on or off for this plane master
 /atom/movable/screen/plane_master/proc/set_lava_effects(on)
