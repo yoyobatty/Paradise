@@ -224,9 +224,9 @@
 /atom/movable/screen/plane_master/lava_glow/Initialize(mapload)
 	. = ..()
 	// Tight, bright glow around the molten rock
-	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 3, offset = 2, alpha = 220))
+	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 4, offset = 2, alpha = 255))
 	// Wider, fainter glow that pulses, see update_filters()
-	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 10, offset = 1, alpha = LAVA_GLOW_WIDE_LOW))
+	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 16, offset = 2, alpha = LAVA_GLOW_WIDE_LOW))
 	// Only glow around the lava, the lava itself is already full bright from the emissive plane
 	add_filter("not_over_lava", 3, alpha_mask_filter(render_source = EMISSIVE_RENDER_TARGET, flags = MASK_INVERSE))
 	// Don't glow over mobs or objects in front of the lava
@@ -248,6 +248,25 @@
 	. = ..()
 	alpha = on ? 255 : 0
 
+/// Hidden plane with sparks rising off lava, glowing. The above lighting plane master draws it, so they're never dimmed
+/atom/movable/screen/plane_master/lava_embers
+	name = "lava embers plane master"
+	plane = LAVA_EMBER_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_EMBER_RENDER_TARGET
+	lava_effect = TRUE
+	alpha = 0
+
+/atom/movable/screen/plane_master/lava_embers/Initialize(mapload)
+	. = ..()
+	add_filter("glow", 1, bloom_filter(threshold = "#000000", size = 2, offset = 1, alpha = 200))
+	// Behind mobs and objects, not over them
+	add_filter("not_over_things", 2, alpha_mask_filter(render_source = GAME_PLANE_RENDER_TARGET, flags = MASK_INVERSE))
+
+/atom/movable/screen/plane_master/lava_embers/set_lava_effects(on)
+	. = ..()
+	alpha = on ? 255 : 0
+
 /// Adds lava's bloom over the lighting. Only on screen near lava, each plane master on screen is a full screen pass
 /atom/movable/screen/plane_master/above_lighting
 	name = "above lighting plane master"
@@ -259,6 +278,7 @@
 /atom/movable/screen/plane_master/above_lighting/Initialize(mapload)
 	. = ..()
 	add_filter("lava_bloom", 1, layering_filter(render_source = LAVA_GLOW_RENDER_TARGET, blend_mode = BLEND_ADD))
+	add_filter("lava_embers", 2, layering_filter(render_source = LAVA_EMBER_RENDER_TARGET))
 
 // Keep the filters off while lava's bloom is off, even when backdrop() adds one
 /atom/movable/screen/plane_master/update_filters()
