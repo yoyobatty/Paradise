@@ -971,6 +971,10 @@
 				if("dark_flash")
 					toggles3 ^= PREFTOGGLE_3_DARK_FLASH
 
+				if("distortion")
+					toggles3 ^= PREFTOGGLE_3_DISABLE_DISTORTION
+					parent?.mob?.hud_used?.plane_masters_update()
+
 				if("toggle_post_credits")
 					toggles3 ^= PREFTOGGLE_3_POSTCREDS
 
