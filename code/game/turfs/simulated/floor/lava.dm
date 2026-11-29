@@ -1,5 +1,12 @@
 /// Number of heat haze variants. Tiles next to each other get different ones and don't ripple in sync.
 #define LAVA_HAZE_KINDS 4
+/// Number of ember variants in icons/effects/lava_embers.dmi; as many tiles again get none
+#define LAVA_EMBER_KINDS 4
+/// Light range and power of lava at the edge of a pool, which lights the ground around it
+#define LAVA_SHORE_LIGHT_RANGE 4
+#define LAVA_SHORE_LIGHT_POWER 1.25
+/// How near hot lava a player stands to see the heat at the edges of their screen, in tiles
+#define LAVA_HEAT_SCREEN_RANGE 2
 /// Size of a map chunk in tiles, for checking if a player is near lava
 #define LAVA_EFFECT_CHUNK 16
 
@@ -19,7 +26,7 @@
 	slowdown = 2
 	light_range = 2
 	light_power = 0.75
-	light_color = LIGHT_COLOR_LAVA
+	light_color = LIGHT_COLOR_MOLTEN_LAVA
 	footstep = FOOTSTEP_LAVA
 	barefootstep = FOOTSTEP_LAVA
 	clawfootstep = FOOTSTEP_LAVA
@@ -31,21 +38,37 @@
 	floor_tile = null
 	real_layer = PLATING_LAYER
 	rust_resistance = RUST_RESISTANCE_ABSOLUTE
-	/// Does this lava get a heat haze? See get_lava_heat_haze()
-	var/hazy = TRUE
+	/// Does this lava get the heat haze, embers and bright shore light? Plasma doesn't.
+	var/hot_looks = TRUE
 	/// Glow overlays for the current sprite, see update_lava_glow()
 	var/list/lava_glow_overlays
 
 /turf/simulated/floor/lava/Initialize(mapload)
+	// Before the parent so its first light is already the right one
+	if(hot_looks && is_lava_shore())
+		light_range = LAVA_SHORE_LIGHT_RANGE
+		light_power = LAVA_SHORE_LIGHT_POWER
 	. = ..()
 	update_lava_glow()
 	add_lava_effect_tile(src)
-	if(hazy)
-		add_overlay(get_lava_heat_haze((x * 7 + y * 13) % LAVA_HAZE_KINDS))
+	if(!hot_looks)
+		return
+	add_overlay(get_lava_heat_haze((x * 7 + y * 13) % LAVA_HAZE_KINDS))
+	var/ember_kind = (x * 5 + y * 11) % (LAVA_EMBER_KINDS * 2)
+	if(ember_kind < LAVA_EMBER_KINDS)
+		add_overlay(get_lava_embers(ember_kind))
+	if(!mapload)
+		update_lava_lights_around(src)
 
 /turf/simulated/floor/lava/Destroy()
 	remove_lava_effect_tile(src)
 	return ..()
+
+/turf/simulated/floor/lava/ChangeTurf(path, defer_change = FALSE, keep_icon = TRUE, ignore_air = FALSE, copy_existing_baseturf = TRUE)
+	. = ..()
+	// The lava around may be at the shore now
+	if(.)
+		update_lava_lights_around(.)
 
 /turf/simulated/floor/lava/set_smoothed_icon_state(new_junction)
 	. = ..()
@@ -55,8 +78,29 @@
 /turf/simulated/floor/lava/proc/update_lava_glow()
 	if(lava_glow_overlays)
 		cut_overlay(lava_glow_overlays)
-	lava_glow_overlays = list(get_lava_glow(icon, icon_state, EMISSIVE_PLANE), get_lava_glow(icon, icon_state, LAVA_GLOW_PLANE))
+	lava_glow_overlays = list(get_lava_glow(icon, icon_state, EMISSIVE_PLANE, hot_looks), get_lava_glow(icon, icon_state, LAVA_GLOW_PLANE))
 	add_overlay(lava_glow_overlays)
+
+/// Is this lava at the edge of its pool, next to something that isn't lava?
+/turf/simulated/floor/lava/proc/is_lava_shore()
+	for(var/turf/T as anything in RANGE_TURFS(1, src))
+		if(!istype(T, /turf/simulated/floor/lava))
+			return TRUE
+	return FALSE
+
+/// Gives hot lava the bright light at the shore and the normal one inside the pool
+/turf/simulated/floor/lava/proc/update_lava_light()
+	if(!hot_looks || !initialized)
+		return
+	var/shore = is_lava_shore()
+	var/want_range = shore ? LAVA_SHORE_LIGHT_RANGE : initial(light_range)
+	if(light_range != want_range)
+		set_light(want_range, shore ? LAVA_SHORE_LIGHT_POWER : initial(light_power))
+
+/// Updates the light of the lava on and around `centre` after it turned into lava or stopped being lava
+/proc/update_lava_lights_around(turf/centre)
+	for(var/turf/simulated/floor/lava/L in RANGE_TURFS(1, centre))
+		L.update_lava_light()
 
 /turf/simulated/floor/lava/ex_act()
 	return
@@ -224,7 +268,7 @@
 	icon_state = "liquidplasma-255"
 	base_icon_state = "liquidplasma"
 	baseturf = /turf/simulated/floor/lava/lava_land_surface/plasma
-	hazy = FALSE
+	hot_looks = FALSE
 
 	light_range = 3
 	light_color = LIGHT_COLOR_PINK
@@ -332,7 +376,7 @@
 	icon_state = "liquidplasma-255"
 	base_icon_state = "liquidplasma"
 	baseturf = /turf/simulated/floor/lava/plasma
-	hazy = FALSE
+	hot_looks = FALSE
 	light_range = 3
 	light_color = LIGHT_COLOR_PINK
 
@@ -377,22 +421,35 @@
  * Returns the glow overlay for a lava sprite on `plane`, shared by every tile with that sprite.
  *
  * The colour matrix sets alpha from brightness, so the grey crust doesn't glow and the molten rock glows fully.
- * White on the emissive plane, its own colours on the lava glow plane.
+ * White on the emissive plane, its own colours on the lava glow plane. All of `hot` lava is emissive, dark crust too.
  */
-/proc/get_lava_glow(icon, icon_state, plane)
+/proc/get_lava_glow(icon, icon_state, plane, hot = FALSE)
 	var/static/list/made = list()
-	var/key = "[icon]|[icon_state]|[plane]"
+	var/key = "[icon]|[icon_state]|[plane]|[hot]"
 	. = made[key]
 	if(.)
 		return
 	var/mutable_appearance/glow = mutable_appearance(icon, icon_state, plane = plane)
-	if(plane == EMISSIVE_PLANE)
+	if(plane == EMISSIVE_PLANE && hot)
+		// The rock in the edge sprites is grey and lava is red, so red over blue gives the alpha
+		glow.color = list(0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, -25, 0, 0, 0, 0, 1, 1, 1, 0)
+	else if(plane == EMISSIVE_PLANE)
+		// Alpha comes from brightness. The grey crust doesn't glow and the molten rock glows fully.
 		glow.color = list(0, 0, 0, 3, 0, 0, 0, 2.4, 0, 0, 0, 0.6, 0, 0, 0, 0, 1, 1, 1, -1.44)
 	else
 		// The same on the lava glow plane, keeping the sprite's own colours
 		glow.color = list(1, 0, 0, 3, 0, 1, 0, 2.4, 0, 0, 1, 0.6, 0, 0, 0, 0, 0, 0, 0, -1.44)
 	made[key] = glow
 	return glow
+
+/// Returns sparks rising off lava for `kind`, on a plane over the lighting that never catches clicks
+/proc/get_lava_embers(kind)
+	var/static/list/made = list()
+	. = made["[kind]"]
+	if(.)
+		return
+	. = mutable_appearance('icons/effects/lava_embers.dmi', "embers-[kind]", plane = LAVA_EMBER_PLANE, appearance_flags = KEEP_APART | RESET_COLOR)
+	made["[kind]"] = .
 
 // MARK: Bloom only near lava
 
@@ -436,13 +493,34 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 
 /datum/lava_effects_watcher/process()
 	for(var/client/C as anything in GLOB.clients)
-		var/datum/hud/hud = C.mob?.hud_used
+		var/mob/viewer = C.mob
+		var/datum/hud/hud = viewer?.hud_used
 		if(!hud)
 			continue
 		var/turf/T = get_turf(C.eye)
 		var/near = !!(T && lava_effects_near(T))
 		if(near != hud.lava_effects_on)
 			hud.set_lava_effects(near)
+		// The heat at the screen's edges for the living standing right by hot lava
+		if(near && isliving(viewer) && lava_heat_near(get_turf(viewer)))
+			viewer.overlay_fullscreen("lava_heat", /atom/movable/screen/fullscreen/stretch/lava_heat, animated = 1 SECONDS)
+		else if(viewer.screens["lava_heat"])
+			viewer.clear_fullscreen("lava_heat", 1 SECONDS)
+
+/// Is there hot lava within LAVA_HEAT_SCREEN_RANGE tiles of `T`?
+/proc/lava_heat_near(turf/T)
+	if(!T)
+		return FALSE
+	for(var/turf/simulated/floor/lava/L in RANGE_TURFS(LAVA_HEAT_SCREEN_RANGE, T))
+		if(L.hot_looks)
+			return TRUE
+	return FALSE
+
+/// Glaring orange edges on the screen of a player standing by hot lava
+/atom/movable/screen/fullscreen/stretch/lava_heat
+	icon = 'icons/effects/lava_heat_screen.dmi'
+	icon_state = "heat"
+	blend_mode = BLEND_ADD
 
 /datum/hud/proc/set_lava_effects(on)
 	lava_effects_on = on
@@ -471,4 +549,8 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 			viewer.screen -= master
 
 #undef LAVA_HAZE_KINDS
+#undef LAVA_EMBER_KINDS
+#undef LAVA_SHORE_LIGHT_RANGE
+#undef LAVA_SHORE_LIGHT_POWER
+#undef LAVA_HEAT_SCREEN_RANGE
 #undef LAVA_EFFECT_CHUNK

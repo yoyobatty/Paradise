@@ -9,12 +9,15 @@
 #define PLANE_SPACE -95
 #define PLANE_SPACE_PARALLAX -90
 
+/// Hidden plane with sparks rising off lava, drawn over the lighting
+#define LAVA_EMBER_PLANE -24
+#define LAVA_EMBER_RENDER_TARGET "*LAVA_EMBER_RENDER_TARGET"
 /// Hidden plane with lava's molten pixels, blurred into a glow and drawn over the lighting
 #define LAVA_GLOW_PLANE -23
 #define LAVA_GLOW_RENDER_TARGET "*LAVA_GLOW_RENDER_TARGET"
 /// Alpha range of lava's wide glow as it pulses (0-255)
-#define LAVA_GLOW_WIDE_LOW 90
-#define LAVA_GLOW_WIDE_HIGH 150
+#define LAVA_GLOW_WIDE_LOW 120
+#define LAVA_GLOW_WIDE_HIGH 190
 
 #define FLOOR_PLANE -6
 #define FLOOR_OVERLAY_PLANE -5
