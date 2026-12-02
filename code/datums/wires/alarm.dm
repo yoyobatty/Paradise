@@ -24,6 +24,12 @@
 	. += "The Air Alarm is [(A.shorted || (A.stat & (NOPOWER|BROKEN))) ? "offline." : "working properly!"]"
 	. += "The 'AI control allowed' light is [A.aidisabled ? "off" : "on"]."
 
+/datum/wires/alarm/get_program_checks()
+	. = ..()
+	var/obj/machinery/alarm/A = holder
+	.["Locked"] = A.locked
+	.["Working"] = !(A.shorted || (A.stat & (NOPOWER|BROKEN)))
+
 /datum/wires/alarm/on_cut(wire, mend)
 	var/obj/machinery/alarm/A = holder
 	switch(wire)

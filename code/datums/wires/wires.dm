@@ -23,6 +23,8 @@
 	var/list/colors
 	/// An associative list of signalers attached to the wires. The wire color is the key, and the signaler object reference is the value.
 	var/list/assemblies
+	/// Controller mounted in the panel, with independent clips on selected wires.
+	var/obj/item/assembly/signaler/programmable/programmable_signaler
 
 /datum/wires/New(atom/_holder)
 	..()
@@ -52,6 +54,7 @@
 		colors = GLOB.wire_color_directory[key]
 
 /datum/wires/Destroy()
+	detach_programmable_signaler()
 	for(var/color in colors)
 		detach_assembly(color)
 	holder = null
@@ -139,6 +142,7 @@
 			"color" = color, // The "real" color of the wire. No replacements.
 			"wire" = get_wire_name(user, get_wire(color)), // Wire define information like "Contraband" or "Door Bolts".
 			"cut" = is_color_cut(color), // Whether the wire is cut or not. Used to display "cut" or "mend".
+			"program_output" = programmable_signaler && (color in programmable_signaler.outputs),
 			"attached" = is_attached(color) // Whether or not a signaler is attached to this wire.
 		))
 	if(HAS_TRAIT(user, TRAIT_WIRE_BLIND)) // If the wires are here and your brain thinks they're there and your computer tells you over here, do you recall which one you pulsed?
@@ -161,6 +165,8 @@
 					break
 
 	data["status"] = status
+	data["can_mount_programmer"] = istype(user.get_active_hand(), /obj/item/assembly/signaler/programmable)
+	data["programmer"] = programmable_signaler?.program_data()
 	return data
 
 /datum/wires/ui_act(action, list/params)
@@ -176,6 +182,19 @@
 	holder.add_hiddenprint(user)
 
 	switch(action)
+		if("mount_programmer")
+			if(programmable_signaler || !istype(I, /obj/item/assembly/signaler/programmable))
+				return FALSE
+			if(!user.transfer_item_to(I, holder))
+				return FALSE
+			mount_programmable_signaler(I)
+			return TRUE
+		if("unmount_programmer")
+			var/obj/item/controller = detach_programmable_signaler()
+			if(!controller)
+				return FALSE
+			user.put_in_hands(controller)
+			return TRUE
 		// Toggles the cut/mend status.
 		if("cut")
 			if(!istype(I, /obj/item/wirecutters) && !user.can_admin_interact())
@@ -204,12 +223,17 @@
 
 		// Attach a signaler to a wire.
 		if("attach")
+			if(programmable_signaler && (color in programmable_signaler.outputs))
+				return FALSE
 			if(is_attached(color))
 				var/obj/item/O = detach_assembly(color)
 				if(O)
 					user.put_in_hands(O)
 					return TRUE
 
+			if(istype(I, /obj/item/assembly/signaler/programmable))
+				to_chat(user, SPAN_NOTICE("Use Mount Controller to install [I]."))
+				return FALSE
 			if(!istype(I, /obj/item/assembly/signaler))
 				to_chat(user, SPAN_ERROR("You need a remote signaller!"))
 				return
@@ -220,12 +244,41 @@
 			else
 				to_chat(user, SPAN_WARNING("[user.get_active_hand()] is stuck to your hand!"))
 
+	return programmable_signaler?.program_action(action, params, user)
+
+/datum/wires/proc/mount_programmable_signaler(obj/item/assembly/signaler/programmable/controller)
+	if(programmable_signaler || controller.panel || controller.loc != holder)
+		return FALSE
+	programmable_signaler = controller
+	controller.panel = src
+	controller.program_status = "Disarmed"
+	controller.update_input_host()
+	return TRUE
+
+/datum/wires/proc/detach_programmable_signaler()
+	var/obj/item/assembly/signaler/programmable/controller = programmable_signaler
+	if(!controller)
+		return
+	controller.unmount()
+	var/atom/destination = holder?.drop_location()
+	if(destination)
+		controller.forceMove(destination)
+	else
+		controller.moveToNullspace()
+	return controller
 
 /**
  * Base proc, intended to be overwritten. Put wire information you'll see at the botton of the TGUI window here, such as "The red light is blinking".
  */
 /datum/wires/proc/get_status()
 	return list()
+
+/// Yes/no readings a programmable signaler's Check chip can take, by name; only what the panel or machine shows
+/datum/wires/proc/get_program_checks()
+	. = list()
+	if(ismachinery(holder))
+		var/obj/machinery/machine = holder
+		.["Powered"] = !(machine.stat & NOPOWER)
 
 /**
  * Clears the `colors` list, and randomizes it to a new set of color-to-wire relations.

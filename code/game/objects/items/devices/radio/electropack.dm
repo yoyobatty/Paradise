@@ -162,7 +162,7 @@
 	. = ..()
 	owning_pack = holding_electropack
 
-/obj/item/assembly/signaler/electropack/signal_callback()
+/obj/item/assembly/signaler/electropack/signal_callback(relay_depth)
 	if(owning_pack)
 		owning_pack.handle_shock()
 

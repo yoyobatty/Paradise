@@ -625,6 +625,14 @@
 	build_path = /obj/item/assembly/signaler
 	category = list("initial", "Communication")
 
+/datum/design/programmable_signaler
+	name = "Programmable Signaler"
+	id = "programmable_signaler"
+	build_type = AUTOLATHE
+	materials = list(MAT_METAL = 1000, MAT_GLASS = 500)
+	build_path = /obj/item/assembly/signaler/programmable
+	category = list("initial", "Communication")
+
 /datum/design/radio_headset
 	name = "Radio Headset"
 	id = "radio_headset"

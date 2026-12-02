@@ -14,6 +14,12 @@
 	. += A.shorted ? "The APCs power has been shorted." : "The APC is working properly!"
 	. += "The 'AI control allowed' light is [A.aidisabled ? "off" : "on"]."
 
+/datum/wires/apc/get_program_checks()
+	. = ..()
+	var/obj/machinery/power/apc/A = holder
+	.["Locked"] = A.locked
+	.["Shorted"] = A.shorted
+
 
 /datum/wires/apc/interactable(mob/user)
 	var/obj/machinery/power/apc/A = holder

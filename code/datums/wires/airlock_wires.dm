@@ -77,6 +77,14 @@
 	. += "The 'Check Timing Mechanism' light is [(A.normalspeed == 0 && haspower) ? "on" : "off"]."
 	. += "The emergency lights are [(A.emergency && haspower) ? "on" : "off"]."
 
+/datum/wires/airlock/get_program_checks()
+	. = ..()
+	var/obj/machinery/door/airlock/A = holder
+	.["Powered"] = A.arePowerSystemsOn()
+	.["Open"] = !A.density
+	.["Bolted"] = A.locked
+	.["Emergency access"] = A.emergency
+
 /datum/wires/airlock/on_cut(wire, mend)
 	var/obj/machinery/door/airlock/A = holder
 	switch(wire)

@@ -49,3 +49,5 @@
 #define SIGNALTYPE_INTERCOM_SBR (1<<1) // Will only broadcast to intercoms and station-bounced radios
 #define SIGNALTYPE_AINOTRACK    (1<<2) // AI can't track down this person. Useful for imitation broadcasts where you can't find the actual mob
 
+/// Most radio hops one programmable signaler pulse can make through other programmable signalers
+#define SIGNALER_PROGRAM_RADIO_DEPTH 4

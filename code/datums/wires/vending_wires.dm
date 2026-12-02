@@ -23,6 +23,14 @@
 	. += "The green light is [V.extended_inventory ? "on" : "off"]."
 	. += "A [V.scan_id ? "purple" : "yellow"] light is on."
 
+/datum/wires/vending/get_program_checks()
+	. = ..()
+	var/obj/machinery/economy/vending/V = holder
+	.["Electrified"] = V.seconds_electrified > 0
+	.["Throwing items"] = V.shoot_inventory
+	.["Extra stock shown"] = V.extended_inventory
+	.["Checking ID"] = V.scan_id
+
 /datum/wires/vending/on_pulse(wire)
 	var/obj/machinery/economy/vending/V = holder
 	switch(wire)

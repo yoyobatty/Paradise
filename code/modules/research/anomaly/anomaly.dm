@@ -8,7 +8,7 @@
 	receiving = TRUE
 	var/anomaly_type = /obj/effect/anomaly
 
-/obj/item/assembly/signaler/anomaly/signal_callback()
+/obj/item/assembly/signaler/anomaly/signal_callback(relay_depth)
 	if(istype(loc, /obj/effect/anomaly))
 		var/obj/effect/anomaly/A = loc
 		A.anomalyNeutralize()

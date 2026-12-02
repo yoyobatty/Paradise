@@ -44,21 +44,21 @@ GLOBAL_LIST_EMPTY(remote_signalers)
 	return ITEM_INTERACT_COMPLETE
 
 /// Called from activate(), actually invokes the signal on other signallers in the world
-/obj/item/assembly/signaler/proc/signal()
+/obj/item/assembly/signaler/proc/signal(transmit_frequency = frequency, transmit_code = code, relay_depth = 0)
 	for(var/obj/item/assembly/signaler/S as anything in GLOB.remote_signalers)
 		if(S == src)
 			continue
-		if(S.receiving && (S.code == code) && (S.frequency == frequency))
-			S.signal_callback()
+		if(S.receiving && (S.code == transmit_code) && (S.frequency == transmit_frequency))
+			S.signal_callback(relay_depth)
 
 	var/turf/T = get_turf(src)
 	var/invoking_ckey = "unknown"
 	if(usr) // sometimes (like when a prox sensor sends a signal) there is no usr
 		invoking_ckey = usr.key
-	GLOB.lastsignalers.Add("[SQLtime()] <b>:</b> [invoking_ckey] used [src] @ location ([T.x],[T.y],[T.z]) <b>:</b> [format_frequency(frequency)]/[code]")
-	investigate_log("[SQLtime()] <b>:</b> [invoking_ckey] used [src] @ location ([T.x],[T.y],[T.z]) <b>:</b> [format_frequency(frequency)]/[code]", "signalers")
+	GLOB.lastsignalers.Add("[SQLtime()] <b>:</b> [invoking_ckey] used [src] @ location ([T.x],[T.y],[T.z]) <b>:</b> [format_frequency(transmit_frequency)]/[transmit_code]")
+	investigate_log("[SQLtime()] <b>:</b> [invoking_ckey] used [src] @ location ([T.x],[T.y],[T.z]) <b>:</b> [format_frequency(transmit_frequency)]/[transmit_code]", "signalers")
 
-/obj/item/assembly/signaler/proc/signal_callback()
+/obj/item/assembly/signaler/proc/signal_callback(relay_depth = 0)
 	pulse(1)
 	audible_message("[bicon(src)] *beep* *beep* *beep*")
 	playsound(src, 'sound/machines/triple_beep.ogg', 40, extrarange = -10)
