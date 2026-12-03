@@ -3,6 +3,12 @@
 	var/spawning = FALSE	//Referenced when you want to delete the new_player later on in the code.
 	/// Has this player chosen to respawn as a new character?
 	var/chose_respawn = FALSE
+	/// The character's front sprite as base64, shown on the lobby pass
+	var/lobby_portrait
+	/// The job the character has set to high
+	var/datum/job/lobby_job
+	/// The high job settings lobby_job was looked up from
+	var/lobby_job_key
 	universal_speak = TRUE
 
 	invisibility = 101

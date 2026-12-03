@@ -80,7 +80,7 @@
 	process_status()
 	if(status < UI_UPDATE)
 		return null
-	window = SStgui.request_pooled_window(user)
+	window = request_window()
 	if(!window)
 		return null
 	opened_at = world.time
@@ -99,6 +99,10 @@
 		with_data = TRUE,
 		with_static_data = TRUE))
 	SStgui.on_open(src)
+
+/// Returns the window this UI opens in.
+/datum/tgui/proc/request_window()
+	return SStgui.request_pooled_window(user)
 
 /datum/tgui/proc/send_assets()
 	var/flushqueue = window.send_asset(get_asset_datum(

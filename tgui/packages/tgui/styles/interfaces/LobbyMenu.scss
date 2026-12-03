@@ -1,4 +1,4 @@
-// The lobby menu: a boarding pass in the colours of the Paradise palm logo
+// The lobby menu, a boarding pass in the colours of the Paradise palm logo
 .LobbyMenu {
   --pass-paper: hsl(40, 47%, 91%);
   --pass-ink: hsl(20, 15%, 15%);
@@ -7,7 +7,37 @@
   --pass-photo: hsl(40, 32%, 83%);
   --pass-good: hsl(137, 49%, 36%);
   --pass-late: hsl(4, 75%, 43%);
+  width: 352px;
   padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--color-text);
+  background-color: var(--color-base);
+  background-image: linear-gradient(to bottom, var(--color-base-start), var(--color-base-end));
+  box-shadow: 0 6px 24px hsla(0, 0%, 0%, 0.6);
+}
+
+// Covers the map and draws the title screen behind the menu
+.LobbyMenu__screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 24px;
+  overflow: hidden;
+  background: hsl(0, 0%, 0%) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+// The boot progress list the title screen shows while the server starts
+.LobbyMenu__startup {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  color: hsl(0, 0%, 100%);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: pre;
+  image-rendering: auto;
 }
 
 .LobbyMenu__pass {

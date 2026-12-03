@@ -1,10 +1,10 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { Button, Icon } from 'tgui-core/components';
 import { classes } from 'tgui-core/react';
 
 import { resolveAsset } from '../assets';
 import { useBackend } from '../backend';
-import { Window } from '../layouts';
+import { Layout } from '../layouts';
 
 type RoundState = 'startup' | 'pregame' | 'setting_up' | 'playing' | 'finished';
 
@@ -28,6 +28,8 @@ type Data = {
   crew?: number;
   alert?: string;
   evac?: string;
+  title_screen?: string;
+  startup_text?: string;
 };
 
 const pad = (num: number) => (num < 10 ? '0' : '') + num;
@@ -188,9 +190,22 @@ export const LobbyMenu = () => {
     </Button>
   );
   const setup = <Button onClick={() => act('setup')}>Setup Character</Button>;
+  // The lobby browser starts at the skin's default size. This stretches it over the map.
+  useEffect(() => {
+    Byond.winget('paramapwindow.map', 'size').then((size) => {
+      Byond.winset(Byond.windowId, { size: typeof size === 'object' ? `${size.x}x${size.y}` : size });
+    });
+  }, []);
   return (
-    <Window width={380} height={440} canClose={false}>
-      <Window.Content className="LobbyMenu">
+    // Covers the map and draws the title screen behind the pass
+    <Layout
+      className="LobbyMenu__screen"
+      style={data.title_screen ? { backgroundImage: `url(${data.title_screen})` } : undefined}
+    >
+      {!!data.startup_text && (
+        <div className="LobbyMenu__startup" dangerouslySetInnerHTML={{ __html: data.startup_text }} />
+      )}
+      <div className="LobbyMenu">
         <Pass />
         {preRound ? (
           <>
@@ -248,7 +263,7 @@ export const LobbyMenu = () => {
           {!!data.has_tos && <Button onClick={() => act('tos')}>Terms of Service</Button>}
           {!!data.has_region && <Button onClick={() => act('region')}>Region</Button>}
         </div>
-      </Window.Content>
-    </Window>
+      </div>
+    </Layout>
   );
 };

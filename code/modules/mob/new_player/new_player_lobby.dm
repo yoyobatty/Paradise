@@ -1,12 +1,10 @@
 // The lobby menu. Its buttons call Topic() with the same hrefs the old HTML panel used.
 
-/mob/new_player
-	/// The character's front sprite as base64, shown on the lobby pass
-	var/lobby_portrait
-	/// The job the character has set to high
-	var/datum/job/lobby_job
-	/// The high job settings lobby_job was looked up from
-	var/lobby_job_key
+/// The browser on top of the map that shows the lobby menu
+#define LOBBY_BROWSER "lobby_menu"
+
+/// Title screen pictures sent to lobby menus, by the icon they were made from
+GLOBAL_LIST_EMPTY(lobby_title_assets)
 
 /mob/new_player/ui_state(mob/user)
 	return GLOB.always_state
@@ -19,8 +17,8 @@
 /mob/new_player/ui_interact(mob/user, datum/tgui/ui = null)
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = new(user, src, "LobbyMenu", GLOB.configuration.general.server_name)
-		ui.open()
+		var/datum/tgui/lobby/lobby_ui = new(user, src, "LobbyMenu", GLOB.configuration.general.server_name)
+		lobby_ui.open()
 
 /mob/new_player/ui_assets(mob/user)
 	return list(get_asset_datum(/datum/asset/simple/lobby))
@@ -81,6 +79,8 @@
 		data["job"] = get_lobby_job(character)
 	data["round_id"] = GLOB.round_id
 	data["station"] = station_name()
+	data["title_screen"] = get_lobby_title()
+	data["startup_text"] = GLOB.title_splash?.maptext
 	data["ready"] = ready
 	data["has_antags"] = !!length(client.prefs.be_special)
 	data["skip_antag"] = client.persistent.skip_antag
@@ -148,3 +148,53 @@
 		else
 			return
 	return !QDELETED(src)
+
+/// Returns the address of the title screen picture for the lobby menu, after sending it to the player.
+/mob/new_player/proc/get_lobby_title()
+	var/title_icon = GLOB.title_splash?.icon
+	if(!title_icon || !client)
+		return
+	var/asset_name = GLOB.lobby_title_assets[title_icon]
+	if(!asset_name)
+		asset_name = "lobby_title_[length(GLOB.lobby_title_assets) + 1].png"
+		SSassets.transport.register_asset(asset_name, title_icon)
+		GLOB.lobby_title_assets[title_icon] = asset_name
+	SSassets.transport.send_assets(client, asset_name)
+	return SSassets.transport.get_asset_url(asset_name)
+
+/// Sends the boot progress to everyone in the lobby. The lobby menu covers the title screen it is written on.
+/proc/update_lobby_menus()
+	for(var/mob/new_player/player as anything in GLOB.new_player_mobs)
+		SStgui.update_uis(player)
+
+/// The lobby menu covers the map, with no window around it.
+/datum/tgui/lobby
+
+/datum/tgui/lobby/request_window()
+	if(!user.client)
+		return
+	var/datum/tgui_window/lobby_window = user.client.tgui_windows[LOBBY_BROWSER]
+	if(lobby_window)
+		// Another lobby menu is still opening in it
+		if(lobby_window.locked)
+			return
+		return lobby_window
+	// Covers the map at any size, and stays hidden until the page loads
+	winset(user, LOBBY_BROWSER, list(
+		"parent" = "paramapwindow",
+		"type" = "browser",
+		"pos" = "0,0",
+		"size" = "640x480",
+		"anchor1" = "0,0",
+		"anchor2" = "100,100",
+		"is-visible" = "false",
+	))
+	return new /datum/tgui_window(user.client, LOBBY_BROWSER)
+
+/datum/tgui/lobby/close(can_be_suspended = TRUE)
+	// Hides the lobby browser. The mob may already have lost its client here.
+	if(window?.client)
+		winset(window.client, LOBBY_BROWSER, "is-visible=false")
+	return ..()
+
+#undef LOBBY_BROWSER

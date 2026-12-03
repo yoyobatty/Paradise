@@ -819,6 +819,7 @@ GLOBAL_REAL(Master, /datum/controller/master) = new
 
 
 	GLOB.title_splash.maptext = "<span style='font-family: Courier New; background-color: rgba(39, 39, 39, 0.5);'>\n[output_rows.Join("\n")]\n</span>"
+	update_lobby_menus()
 
 /// Ported from tgstation. Tells you when a proc holding the canary in a local var has ended, since the canary gets deleted with it.
 /datum/stack_end_detector
