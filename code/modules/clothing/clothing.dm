@@ -12,7 +12,7 @@
 	/// If set to a sprite path, replaces the sprite for monitor heads
 	var/icon_monitor = null
 	/// List of traits that should get added when piece of clothing is worn
-	var/clothing_traits = list()
+	var/list/clothing_traits
 	/// Can the wearer see reagents inside transparent containers while it's equipped?
 	var/scan_reagents = FALSE
 	/// Can the wearer see reagents inside any container and identify blood types while it's equipped?
@@ -500,7 +500,8 @@
 	has_under = H
 	forceMove(has_under)
 	has_under.overlays += worn_icon_state
-	has_under.actions += actions
+	if(actions)
+		LAZYADD(has_under.actions, actions)
 
 	for(var/datum/action/A in actions)
 		if(has_under.is_equipped())
@@ -515,7 +516,7 @@
 	if(!has_under)
 		return
 	has_under.overlays -= icon_state
-	has_under.actions -= actions
+	LAZYREMOVE(has_under.actions, actions)
 
 	for(var/datum/action/A in actions)
 		if(ismob(has_under.loc))

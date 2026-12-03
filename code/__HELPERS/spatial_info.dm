@@ -23,6 +23,27 @@
 	alerts = null
 	screens = null
 	hud_possible = null
+	// Ears only stand in for hearing checks. They never use the lists below, which every other mob gets.
+	attack_log_old = null
+	grab_do_not_move = null
+	languages = null
+	speak_emote = null
+	grabbed_by = null
+	mapobjs = null
+	proc_holder_list = null
+	mob_spell_list = null
+	viruses = null
+	resistances = null
+	shouldnt_see = null
+	active_mutations = null
+	permanent_huds = null
+	actions = null
+	tkgrabbed_objects = null
+	bloody_feet = null
+	open_uis = null
+	observers = null
+	mousepointers = null
+	tgui_open_uis = null
 	/// references to everything "on" the turf we are assigned to, that we care about. populated in assign() and cleared in unassign().
 	/// movables iside of other movables count as being "on" if they have get_turf(them) == our turf. intentionally not a lazylist
 	var/list/references = list()

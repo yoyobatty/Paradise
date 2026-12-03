@@ -86,7 +86,7 @@
 	for(var/obj/item/smithed_item/tool_bit/bit in attached_bits)
 		bit.on_detached()
 		bit.forceMove(s_drill)
-		s_drill.attached_bits += bit
+		LAZYADD(s_drill.attached_bits, bit)
 		bit.on_attached(s_drill)
 	qdel(src)
 	user.put_in_active_hand(s_drill)

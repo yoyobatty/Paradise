@@ -86,9 +86,9 @@ GLOBAL_DATUM_INIT(welding_sparks, /mutable_appearance, mutable_appearance('icons
 	/// Set this variable to determine down to which temperature (IN KELVIN) the item protects against cold damage. 0 is NOT an acceptable number due to if(varname) tests!! Keep at null to disable protection. Only protects areas set by cold_protection flags
 	var/min_cold_protection_temperature
 	/// List of /datum/action's that this item has.
-	var/list/actions = list()
+	var/list/actions
 	/// List of paths of action datums to give to the item on New().
-	var/list/actions_types = list()
+	var/list/actions_types
 
 	/// What materials the item yields when broken down. Some methods will not recover everything (autolathes only recover metal and glass, for example).
 	var/list/materials = list()
@@ -114,7 +114,7 @@ GLOBAL_DATUM_INIT(welding_sparks, /mutable_appearance, mutable_appearance('icons
 	/// Percentage armour reduction, happens before flat armour reduction.
 	var/armor_penetration_percentage = 0
 	/// For what suits can store. IE. secuirty vest holding stunbatons, disablers, cuffs.
-	var/list/allowed = list()
+	var/list/allowed
 	/// All items can have an uplink hidden inside, just remember to add the triggers.
 	var/obj/item/uplink/hidden/hidden_uplink
 
@@ -174,7 +174,7 @@ GLOBAL_DATUM_INIT(welding_sparks, /mutable_appearance, mutable_appearance('icons
 
 	// Smithing vars
 	/// List of attached tool bits
-	var/list/attached_bits = list()
+	var/list/attached_bits
 	/// Maximum number of bits
 	var/max_bits = 1
 	/// Failure rate of using this tool. Without a bit, defaults to 0 for no failure chance
@@ -212,7 +212,10 @@ GLOBAL_DATUM_INIT(welding_sparks, /mutable_appearance, mutable_appearance('icons
 			hitsound = 'sound/items/welder.ogg'
 		if(damtype == "brute")
 			hitsound = "swing_hit"
-	LAZYINITLIST(attack_verb)
+	if(attack_verb)
+		attack_verb = string_list(attack_verb)
+	if(sprite_sheets)
+		sprite_sheets = string_assoc_list(sprite_sheets)
 	if(!move_resist)
 		determine_move_resist()
 
@@ -466,7 +469,7 @@ GLOBAL_DATUM_INIT(welding_sparks, /mutable_appearance, mutable_appearance('icons
 	if(bit.flags & NODROP || !user.transfer_item_to(bit, src))
 		to_chat(user, SPAN_WARNING("[bit] is stuck to your hand!"))
 		return
-	attached_bits += bit
+	LAZYADD(attached_bits, bit)
 	bit.on_attached(src)
 
 /// Used to remove a bit through a signal

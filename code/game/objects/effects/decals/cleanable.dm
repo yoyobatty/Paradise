@@ -2,7 +2,7 @@
 
 /obj/effect/decal/cleanable
 	/// when Initialized() its icon_state will be chosen from this list
-	var/list/random_icon_states = list()
+	var/list/random_icon_states
 	/// 0-100, amount of blood in this decal, used for making footprints and affecting the alpha of bloody footprints
 	var/bloodiness = 0
 	/// How much yuck there is this decal, usually from 0-5.

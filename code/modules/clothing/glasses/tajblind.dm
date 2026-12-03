@@ -23,7 +23,7 @@
 /obj/item/clothing/glasses/hud/tajblind/Initialize(mapload)
 	. = ..()
 	if(electronics)
-		clothing_traits += active_clothing_traits
+		LAZYADD(clothing_traits, active_clothing_traits)
 
 /obj/item/clothing/glasses/hud/tajblind/examine()
 	. = ..()

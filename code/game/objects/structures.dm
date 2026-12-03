@@ -8,7 +8,7 @@
 	var/climbable
 	/// Determines if a structure adds the TRAIT_TURF_COVERED to its turf.
 	var/creates_cover = FALSE
-	var/list/mob/living/climbers = list()
+	var/list/mob/living/climbers
 	var/broken = FALSE
 	/// How long this takes to unbuckle yourself from.
 	var/unbuckle_time = 0 SECONDS
@@ -99,7 +99,7 @@
 	return TRUE
 
 /obj/structure/proc/start_climb(mob/living/user)
-	climbers += user
+	LAZYADD(climbers, user)
 	RegisterSignal(user, COMSIG_PARENT_QDELETING, PROC_REF(remove_climber)) // Just in case the climber is deleted before finishing
 	if(do_climb(user))
 		user.forceMove(get_turf(src))
@@ -109,14 +109,14 @@
 			user.visible_message(SPAN_WARNING("[user] climbs onto [src]!"))
 	if(QDELETED(src)) // Table was destroyed while we were climbing it
 		return
-	climbers -= user
+	LAZYREMOVE(climbers, user)
 	UnregisterSignal(user, COMSIG_PARENT_QDELETING)
 	return TRUE
 
 /obj/structure/proc/remove_climber(mob/living/climber)
 	SIGNAL_HANDLER // COMSIG_PARENT_QDELETING
 
-	climbers -= climber
+	LAZYREMOVE(climbers, climber)
 	UnregisterSignal(climber, COMSIG_PARENT_QDELETING)
 
 /obj/structure/proc/structure_shaken()

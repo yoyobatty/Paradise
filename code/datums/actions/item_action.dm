@@ -6,7 +6,7 @@
 /datum/action/item_action/New(Target)
 	..()
 	var/obj/item/I = target
-	I.actions += src
+	LAZYADD(I.actions, src)
 	// If our button state is null, use the target's icon instead
 	if(target && isnull(button_icon_state))
 		AddComponent(/datum/component/action_item_overlay, target)
@@ -14,7 +14,7 @@
 /datum/action/item_action/Destroy()
 	var/obj/item/I = target
 	if(islist(I?.actions))
-		I.actions -= src
+		LAZYREMOVE(I.actions, src)
 	return ..()
 
 /datum/action/item_action/Trigger(left_click = TRUE, attack_self = TRUE) //Maybe we don't want to click the thing itself

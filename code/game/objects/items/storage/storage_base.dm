@@ -186,7 +186,7 @@
 
 /obj/item/storage/AltClick(mob/user)
 	if(ishuman(user) && Adjacent(user) && !user.incapacitated(FALSE, TRUE))
-		if(attached_bits.len > 0)
+		if(length(attached_bits))
 			return ..()
 		open(user)
 		add_fingerprint(user)

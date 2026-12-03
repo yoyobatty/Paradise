@@ -57,7 +57,7 @@
 	attached_tool.bit_failure_rate -= failure_rate
 	attached_tool.bit_efficiency_mod = attached_tool.bit_efficiency_mod / efficiency_mod
 	attached_tool.bit_productivity_mod = attached_tool.bit_productivity_mod / productivity_mod
-	attached_tool.attached_bits -= src
+	LAZYREMOVE(attached_tool.attached_bits, src)
 	attached_tool = null
 
 /obj/item/smithed_item/tool_bit/examine(mob/user)

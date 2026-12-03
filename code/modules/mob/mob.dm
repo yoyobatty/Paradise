@@ -47,6 +47,9 @@
 
 /atom/proc/prepare_huds()
 	hud_list = list()
+	// Things of the same kind share one list of possible HUDs. It is only ever read.
+	if(hud_possible)
+		hud_possible = string_list(hud_possible)
 	var/static/list/hud_dmis = list(
 		SPECIALROLE_HUD = 'icons/mob/hud/antaghud.dmi',
 

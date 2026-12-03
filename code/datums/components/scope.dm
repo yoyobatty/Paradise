@@ -41,7 +41,7 @@
 	if(item_action_type)
 		var/obj/item/parent_item = parent
 		var/datum/action/scope = new item_action_type(parent)
-		parent_item.actions += scope
+		LAZYADD(parent_item.actions, scope)
 		RegisterSignal(scope, COMSIG_ACTION_TRIGGER, PROC_REF(on_action_trigger))
 	RegisterSignal(parent, COMSIG_PARENT_EXAMINE, PROC_REF(on_examine))
 	if(istype(parent, /obj/item/gun))
@@ -52,7 +52,7 @@
 	if(item_action_type)
 		var/obj/item/parent_item = parent
 		var/datum/action/scope = locate(item_action_type) in parent_item.actions
-		parent_item.actions -= scope
+		LAZYREMOVE(parent_item.actions, scope)
 	UnregisterSignal(parent, list(
 		COMSIG_MOVABLE_MOVED,
 		SIGNAL_ADDTRAIT(TRAIT_WIELDED),
