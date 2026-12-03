@@ -18,6 +18,9 @@
 	anchored = TRUE
 	density = TRUE
 	max_integrity = 100
+	debris_icon_state = DEBRIS_WOOD
+	debris_velocity = -20
+	debris_amount = 10
 	var/proj_pass_rate = 50 //How many projectiles will pass the cover. Lower means stronger cover
 	/// Used to exclude welders from fixing non metal barricades.
 	var/bar_material = METAL
@@ -29,10 +32,6 @@
 	var/directional_blockage = FALSE
 	//The list of directions to block a projectile from
 	var/list/directional_list = list()
-
-/obj/structure/barricade/Initialize(mapload)
-	. = ..()
-	AddComponent(/datum/component/debris, DEBRIS_WOOD, -20, 10)
 
 /obj/structure/barricade/deconstruct(disassembled = TRUE)
 	. = ..()

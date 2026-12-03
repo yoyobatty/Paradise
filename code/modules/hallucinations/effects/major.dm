@@ -545,6 +545,14 @@
 	/// Handles only the victim seeing it
 	var/image/bullet_image = null
 
+/obj/projectile/bullet/sniper/penetrator/hallucination/Initialize(mapload)
+	. = ..()
+	// This bullet never goes through fire() and has to watch its tile from the start.
+	var/static/list/loc_connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_atom_entered)
+	)
+	AddElement(/datum/element/connect_loc, loc_connections)
+
 /obj/projectile/bullet/sniper/penetrator/hallucination/on_hit(atom/target, blocked, hit_zone)
 	if(!isliving(target))
 		return
@@ -570,5 +578,5 @@
 		hit_target.bullet_act(src, def_zone)
 	loc = target_turf
 	if(A)
-		permutated += A
+		LAZYADD(permutated, A)
 	return 0

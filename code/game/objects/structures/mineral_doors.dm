@@ -5,6 +5,9 @@
 	density = TRUE
 	anchored = TRUE
 	opacity = TRUE
+	debris_icon_state = DEBRIS_SPARKS
+	debris_velocity = -20
+	debris_amount = 10
 
 	icon = 'icons/obj/doors/mineral_doors.dmi'
 	icon_state = "metal"
@@ -37,7 +40,6 @@
 	. = ..()
 	initial_state = icon_state
 	recalculate_atmos_connectivity()
-	AddComponent(/datum/component/debris, DEBRIS_SPARKS, -20, 10)
 
 /obj/structure/mineral_door/Destroy()
 	density = FALSE
@@ -290,10 +292,7 @@
 	resistance_flags = FLAMMABLE
 	rad_insulation_beta = RAD_VERY_LIGHT_INSULATION
 	max_integrity = 200
-
-/obj/structure/mineral_door/wood/Initialize(mapload)
-	. = ..()
-	AddComponent(/datum/component/debris, DEBRIS_WOOD, -20, 10)
+	debris_icon_state = DEBRIS_WOOD
 
 #define MAX_FOAM_LEVEL 5
 // Adds foam to the airlock, which will block it from being opened

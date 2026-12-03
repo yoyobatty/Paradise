@@ -8,16 +8,15 @@
 	flags_2 = RAD_PROTECT_CONTENTS_2 | RAD_NO_CONTAMINATE_2
 	rad_insulation_beta = RAD_HEAVY_INSULATION
 	cares_about_temperature = TRUE
+	debris_icon_state = DEBRIS_SPARKS
+	debris_velocity = -20
+	debris_amount = 10
 	var/state = GIRDER_NORMAL
 	var/girderpasschance = 20 // percentage chance that a projectile passes through the girder.
 	max_integrity = 200
 	var/can_displace = TRUE //If the girder can be moved around by crowbarring it
 	var/metalUsed = 2 //used to determine amount returned in deconstruction
 	var/metal_type = /obj/item/stack/sheet/metal
-
-/obj/structure/girder/Initialize(mapload)
-	. = ..()
-	AddComponent(/datum/component/debris, DEBRIS_SPARKS, -20, 10)
 
 /obj/structure/girder/examine(mob/user)
 	. = ..()

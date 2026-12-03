@@ -19,6 +19,10 @@
 	layer = EDGED_TURF_LAYER
 	temperature = TCMB
 	color = COLOR_ROCK
+	debris_icon_state = DEBRIS_ROCK
+	debris_velocity = -20
+	debris_amount = 10
+	debris_scale = 1
 	var/environment_type = "asteroid"
 	var/turf/simulated/floor/plating/turf_type = /turf/simulated/floor/plating/asteroid/airless
 	var/last_act = 0
@@ -42,8 +46,6 @@
 
 	if(preset_ore_type)
 		set_ore(preset_ore_type)
-
-	AddComponent(/datum/component/debris, DEBRIS_ROCK, -20, 10, 1)
 
 /turf/simulated/mineral/proc/set_ore(ore_type)
 	if(!ore_type)

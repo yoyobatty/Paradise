@@ -183,10 +183,9 @@
 	harvest_message_med = "You finish mining the rock."
 	harvest_message_high = "You finish mining the rock."
 	delete_on_harvest = TRUE
-
-/obj/structure/flora/ash/rock/Initialize(mapload)
-	. = ..()
-	AddComponent(/datum/component/debris, DEBRIS_ROCK, -20, 10)
+	debris_icon_state = DEBRIS_ROCK
+	debris_velocity = -20
+	debris_amount = 10
 
 /obj/structure/flora/ash/rock/style_2
 	icon_state = "basalt2"

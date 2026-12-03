@@ -31,7 +31,7 @@
 	var/current = null
 	var/atom/original = null // the original target clicked
 	var/turf/starting = null // the projectile's starting turf
-	var/list/permutated = list() // we've passed through these atoms, don't try to hit them again
+	var/list/permutated // we've passed through these atoms, don't try to hit them again
 	var/paused = FALSE //for suspending the projectile midair
 	var/p_x = 16
 	var/p_y = 16 // the pixel location of the tile that the player clicked. Default is the center
@@ -152,13 +152,6 @@
 
 /obj/projectile/New()
 	return ..()
-
-/obj/projectile/Initialize(mapload)
-	. = ..()
-	var/static/list/loc_connections = list(
-		COMSIG_ATOM_ENTERED = PROC_REF(on_atom_entered)
-	)
-	AddElement(/datum/element/connect_loc, loc_connections)
 
 /obj/projectile/proc/Range()
 	range--
@@ -305,7 +298,7 @@
 		damage *= ricochet_decay_damage
 		if(A.handle_ricochet(src))
 			on_ricochet(A)
-			permutated.Cut()
+			permutated = null
 			ignore_source_check = TRUE
 			range = initial(range)
 			return TRUE
@@ -343,7 +336,7 @@
 			forcedodge -= 1
 		loc = target_turf
 		if(A)
-			permutated.Add(A)
+			LAZYADD(permutated, A)
 		return 0
 	else
 		if(A && A.density && !ismob(A) && !(A.flags & ON_BORDER)) //if we hit a dense non-border obj or dense turf then we also hit one of the mobs on that tile.
@@ -440,6 +433,12 @@
 	// Start flying
 	trajectory = new(x, y, z, pixel_x, pixel_y, Angle, SSprojectiles.global_pixel_speed)
 	last_projectile_move = world.time
+	if(!has_been_fired)
+		// Start watching for mobs that step onto our tile. Bullets in casings skip this until they are fired.
+		var/static/list/loc_connections = list(
+			COMSIG_ATOM_ENTERED = PROC_REF(on_atom_entered)
+		)
+		AddElement(/datum/element/connect_loc, loc_connections)
 	has_been_fired = TRUE
 	if(hitscan)
 		process_hitscan()
