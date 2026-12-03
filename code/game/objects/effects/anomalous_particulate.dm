@@ -81,6 +81,10 @@
 	var/bump_effect
 	/// The effect passively
 	var/process_effect
+	/// The area whose gravity we flipped
+	var/area/gravity_area
+	/// Did that area have gravity before we flipped it?
+	var/original_gravity
 
 /*
  * What does this do?
@@ -202,6 +206,10 @@
 
 /obj/effect/visible_anomalous_particulate/Destroy()
 	STOP_PROCESSING(SSobj, src)
+	// Put the room's gravity back the way we found it.
+	if(gravity_area && gravity_area.has_gravity != original_gravity)
+		gravity_area.gravitychange(original_gravity, gravity_area)
+	gravity_area = null
 	return ..()
 
 
@@ -349,6 +357,9 @@
 				new /obj/item/stack/ore/bluespace_crystal/refined(get_turf(src))
 		if(GRAV) // Nice gravity. Invert it.
 			if(prob(1))
+				if(!gravity_area)
+					gravity_area = to_be_modified
+					original_gravity = to_be_modified.has_gravity
 				if(has_gravity(src, our_turf))
 					to_be_modified.gravitychange(FALSE, to_be_modified)
 				else
