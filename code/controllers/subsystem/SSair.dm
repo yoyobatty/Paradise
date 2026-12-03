@@ -405,7 +405,7 @@ SUBSYSTEM_DEF(air)
 
 			var/turf/simulated/S = T
 			if(istype(S))
-				S.update_visuals()
+				S.update_visuals(T.bound_air)
 
 		// Water condensed on it this tick
 		if(reasons & (MILLA_INTERESTING_REASON_WET | MILLA_INTERESTING_REASON_ICY))
@@ -631,6 +631,9 @@ SUBSYSTEM_DEF(air)
 			// This is one of two places expected to call this otherwise-unsafe method.
 			mixture.private_unsafe_write()
 			mixture.dirty = FALSE
+		// Air bound before the first atmos tick is from the round setting up. We let it go and read it again when needed.
+		if(!milla_tick && mixture.bound_turf?.bound_air == mixture)
+			mixture.bound_turf.bound_air = null
 		if(MC_TICK_CHECK)
 			last_bound_mixtures = length(bound_mixtures)
 			return

@@ -55,6 +55,13 @@ Pipelines + Other Objects -> Pipe network
 /obj/machinery/atmospherics/Initialize(mapload)
 	. = ..()
 	SSair.atmos_machinery += src
+	// Pipes of the same kind share one connect_types list. Nothing changes it in place.
+	var/static/list/shared_connect_types = list()
+	var/connect_key = jointext(connect_types, "-")
+	if(shared_connect_types[connect_key])
+		connect_types = shared_connect_types[connect_key]
+	else
+		shared_connect_types[connect_key] = connect_types
 
 
 	if(!pipe_color)

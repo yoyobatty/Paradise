@@ -981,7 +981,7 @@ What are the archived variables for?
 
 	if(istype(bound_turf, /turf/simulated))
 		var/turf/simulated/S = bound_turf
-		S.update_visuals()
+		S.update_visuals(src)
 	ASSERT(SSair.is_in_milla_safe_code())
 
 /datum/gas_mixture/bound_to_turf/set_oxygen(value)

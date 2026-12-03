@@ -1,6 +1,7 @@
 /turf/simulated/Initialize(mapload)
 	. = ..()
-	if(!blocks_air)
+	// Turfs made before atmos starts get their air from it when it does.
+	if(!blocks_air && SSair.initialized)
 		blind_set_air(get_initial_air())
 
 /turf/simulated/proc/get_initial_air()
@@ -51,12 +52,17 @@
 		temperature -= heat/heat_capacity
 		sharer.temperature += heat/sharer.heat_capacity
 
-/turf/simulated/proc/update_visuals(use_initial_air = FALSE)
-	var/datum/gas_mixture/air
-	if(use_initial_air)
-		air = get_initial_air()
-	else
-		air = get_readonly_air()
+/// Updates the gas overlay on this tile, using the given air or reading the tile's own if none is given
+/turf/simulated/proc/update_visuals(datum/gas_mixture/air)
+	if(isnull(air))
+		// Atmos gives every tile its gas look when it starts up.
+		if(!SSair.initialized)
+			return
+		// We only look at the air here. Reading the bound air saves keeping a read-only copy on every floor.
+		if(!isnull(bound_air) && bound_air.lastread >= SSair.milla_tick)
+			air = bound_air
+		else
+			air = get_readonly_air()
 	var/new_overlay_type = tile_graphic(air)
 	if(new_overlay_type == atmos_overlay_type)
 		return
@@ -192,7 +198,7 @@
 
 /turf/simulated/Initialize_Atmos(milla_tick)
 	..()
-	update_visuals(TRUE)
+	update_visuals(get_initial_air())
 
 /turf/proc/recalculate_atmos_connectivity()
 	var/datum/milla_safe/recalculate_atmos_connectivity/milla = new()
