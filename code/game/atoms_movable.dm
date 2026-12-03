@@ -45,6 +45,8 @@
 	var/blocks_emissive = FALSE
 	///Internal holder for emissive blocker object, do not use directly use blocks_emissive
 	var/atom/movable/emissive_blocker/em_block
+	/// The generic emissive blocker overlay we have on, so it can be swapped when our icon changes
+	var/tmp/generic_em_block
 	/// Icon state for thought bubbles. Normally set by mobs.
 	var/thought_bubble_image = "thought_bubble"
 
@@ -109,13 +111,22 @@
 			gen_emissive_blocker.color = EM_BLOCK_COLOR
 			gen_emissive_blocker.dir = dir
 			gen_emissive_blocker.appearance_flags |= appearance_flags
-			AddComponent(/datum/component/emissive_blocker, gen_emissive_blocker)
+			generic_em_block = gen_emissive_blocker.appearance
+			add_overlay(generic_em_block)
 		if(EMISSIVE_BLOCK_UNIQUE)
 			render_target = ref(src)
 			em_block = new(src, render_target)
 			add_overlay(list(em_block))
 	if(opacity)
 		AddElement(/datum/element/light_blocking)
+
+/// Swaps our generic emissive blocker for one that matches our current icon state
+/atom/movable/proc/update_generic_emissive_block()
+	var/mutable_appearance/gen_emissive_blocker = emissive_blocker(icon, icon_state, alpha = alpha, appearance_flags = appearance_flags)
+	gen_emissive_blocker.dir = dir
+	cut_overlay(generic_em_block)
+	generic_em_block = gen_emissive_blocker.appearance
+	add_overlay(generic_em_block)
 
 /atom/movable/proc/update_emissive_block()
 	if(!em_block && !QDELETED(src))
