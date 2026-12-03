@@ -177,6 +177,9 @@ GLOBAL_LIST_INIT(special_role_times, list(
 		active_character.update_preview_icon()
 		user << browse_rsc(active_character.preview_icon_front, "previewicon.png")
 		user << browse_rsc(active_character.preview_icon_side, "previewicon2.png")
+		if(isnewplayer(user))
+			var/mob/new_player/lobby_player = user
+			lobby_player.refresh_lobby_character()
 
 	var/list/dat = list()
 	dat += "<center>"

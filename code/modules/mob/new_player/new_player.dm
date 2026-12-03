@@ -39,7 +39,7 @@
 	var/output = "<!DOCTYPE html>[GLOB.join_tos]"
 	// Dont blank out the other window. This one is read only.
 	if(!GLOB.configuration.system.external_tos_handler)
-		src << browse(null, "window=playersetup")
+		SStgui.close_uis(src)
 		output += "<p><a href='byond://?src=[UID()];consent_signed=SIGNED'>I consent</A>"
 		output += "<p><a href='byond://?src=[UID()];consent_rejected=NOTSIGNED'>I DO NOT consent</A>"
 	src << browse(output,"window=privacy_consent;size=500x300")
@@ -53,47 +53,13 @@
 
 /mob/new_player/proc/new_player_panel_proc()
 	set waitfor = FALSE
-	var/real_name = client.prefs.active_character.real_name
-	if(client.prefs.toggles2 & PREFTOGGLE_2_RANDOMSLOT)
-		real_name = "Random Character Slot"
-	var/output = "<center><p><a href='byond://?src=[UID()];show_preferences=1'>Setup Character</A><br /><i>[real_name]</i></p>"
-
-	if(SSticker.current_state <= GAME_STATE_PREGAME)
-		if(!ready)
-			output += "<p><a href='byond://?src=[UID()];ready=1'><font color='lime'><b>Declare Ready</b></font></a></p>"
-		else
-			output += "<p><b>You are ready</b> (<a href='byond://?src=[UID()];ready=2'><font color='orange'><b>Cancel</b></font></a>)</p>"
-	else
-		output += "<p><a href='byond://?src=[UID()];manifest=1'>View the Crew Manifest</A></p>"
-		output += "<p><a href='byond://?src=[UID()];late_join=1'>Join Game!</A></p>"
-
-	var/list/antags = client.prefs.be_special
-	if(length(antags))
-		if(!client.persistent.skip_antag)
-			output += "<p><a href='byond://?src=[UID()];skip_antag=1'>Global Antag Candidacy</A>"
-		else
-			output += "<p><a href='byond://?src=[UID()];skip_antag=2'>Global Antag Candidacy</A>"
-		output += "<br /><small>You are <b>[client.persistent.skip_antag ? "ineligible" : "eligible"]</b> for all antag roles.</small></p>"
-
-	if(SSticker.current_state == GAME_STATE_STARTUP)
-		output += "<p>Observe (Please wait...)</p>"
-	else
-		output += "<p><a href='byond://?src=[UID()];observe=1'>Observe</A></p>"
-
-	if(GLOB.join_tos)
-		output += "<p><a href='byond://?src=[UID()];tos=1'>Terms of Service</A></p>"
-
-	#ifdef SERVERREGIONS
-	if(length(GLOB.configuration.system.region_map))
-		output += "<p><a href='byond://?src=[UID()];setregion=1'>Set region (reduces ping)</A></p>"
-	#endif
-
-	output += "</center>"
-
-	var/datum/browser/popup = new(src, "playersetup", "<div align='center'>New Player Options</div>", 240, 340)
-	popup.set_window_options("can_close=0")
-	popup.set_content(output)
-	popup.open(FALSE)
+	if(!client)
+		return
+	if(SStgui.get_open_ui(src, src))
+		SStgui.update_uis(src)
+		return
+	update_lobby_portrait()
+	ui_interact(src)
 
 /mob/new_player/get_status_tab_items()
 	var/list/status_tab_data = ..()
@@ -156,7 +122,7 @@
 		new_player_panel_proc()
 
 	if(href_list["refresh"])
-		src << browse(null, "window=playersetup") //closes the player setup window
+		SStgui.close_uis(src)
 		new_player_panel_proc()
 
 	if(href_list["observe"])
@@ -174,7 +140,7 @@
 			if(!client)
 				return TRUE
 			var/mob/dead/observer/observer = new(src, GHOST_FLAGS_START_AS_OBSERVER)
-			src << browse(null, "window=playersetup")
+			SStgui.close_uis(src)
 			spawning = TRUE
 			stop_sound_channel(CHANNEL_LOBBYMUSIC)
 			if(ROUND_TIME <= (GLOB.configuration.general.roundstart_observer_period MINUTES))
@@ -609,7 +575,7 @@
 
 /mob/new_player/proc/close_spawn_windows()
 	src << browse(null, "window=latechoices") //closes late choices window
-	src << browse(null, "window=playersetup") //closes the player setup window
+	SStgui.close_uis(src) //closes the lobby menu
 	src << browse(null, "window=preferences") //closes job selection
 	src << browse(null, "window=mob_occupation")
 	src << browse(null, "window=latechoices") //closes late job selection

@@ -1,0 +1,273 @@
+// The lobby menu: a boarding pass in the colours of the Paradise palm logo
+.LobbyMenu {
+  --pass-paper: hsl(40, 47%, 91%);
+  --pass-ink: hsl(20, 15%, 15%);
+  --pass-faint: hsl(36, 16%, 53%);
+  --pass-line: hsl(38, 25%, 72%);
+  --pass-photo: hsl(40, 32%, 83%);
+  --pass-good: hsl(137, 49%, 36%);
+  --pass-late: hsl(4, 75%, 43%);
+  padding: 12px 14px;
+}
+
+.LobbyMenu__pass {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: var(--pass-paper);
+  color: var(--pass-ink);
+  box-shadow: 0 4px 14px hsla(0, 0%, 0%, 0.5);
+}
+
+.LobbyMenu__band {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  background: linear-gradient(
+    90deg,
+    hsl(357, 79%, 24%),
+    hsl(4, 75%, 43%) 35%,
+    hsl(23, 77%, 51%) 70%,
+    hsl(39, 88%, 59%)
+  );
+  color: hsl(0, 0%, 100%);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  text-shadow: 0 1px 1px hsla(0, 0%, 0%, 0.45);
+}
+
+.LobbyMenu__logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  image-rendering: pixelated;
+}
+
+.LobbyMenu__bandRight {
+  margin-left: auto;
+}
+
+.LobbyMenu__body {
+  display: flex;
+  gap: 12px;
+  padding: 12px 12px 6px;
+}
+
+.LobbyMenu__photo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 100px;
+  border: 1px solid var(--pass-line);
+  border-radius: 3px;
+  background-color: var(--pass-photo);
+
+  img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+}
+
+.LobbyMenu__fields {
+  flex: 1;
+  min-width: 0;
+}
+
+.LobbyMenu__field {
+  margin-bottom: 5px;
+  min-width: 0;
+}
+
+.LobbyMenu__pair {
+  display: flex;
+  gap: 8px;
+
+  .LobbyMenu__field {
+    flex: 1;
+  }
+}
+
+.LobbyMenu__label {
+  color: var(--pass-faint);
+  font-size: 8.5px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+
+.LobbyMenu__value {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 0.4px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// The dashed tear line, with a half circle cut out of each side
+.LobbyMenu__tear {
+  position: relative;
+  height: 14px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    left: 12px;
+    border-top: 2px dashed var(--pass-line);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    height: 16px;
+    background:
+      radial-gradient(circle at 0 50%, var(--color-base) 7px, transparent 8px),
+      radial-gradient(circle at 100% 50%, var(--color-base) 7px, transparent 8px);
+  }
+}
+
+.LobbyMenu__stub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 2px 12px 12px;
+}
+
+.LobbyMenu__barcode {
+  display: flex;
+  height: 40px;
+}
+
+.LobbyMenu__bar {
+  height: 100%;
+  background-color: var(--pass-ink);
+}
+
+.LobbyMenu__status {
+  margin-left: auto;
+  color: hsl(36, 14%, 42%);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  text-align: right;
+}
+
+.LobbyMenu__statusBig {
+  margin-bottom: 2px;
+  color: var(--pass-ink);
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.LobbyMenu__statusBig--bad {
+  color: var(--pass-late);
+}
+
+@keyframes LobbyMenu__stampIn {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(1.6);
+  }
+  to {
+    opacity: 0.82;
+    transform: rotate(-12deg) scale(1);
+  }
+}
+
+.LobbyMenu__stamp {
+  position: absolute;
+  bottom: 18px;
+  left: 16px;
+  padding: 2px 6px;
+  border: 3px solid;
+  border-radius: 5px;
+  background-color: hsla(40, 47%, 91%, 0.85);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  opacity: 0.82;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+  white-space: nowrap;
+  animation: LobbyMenu__stampIn 0.2s ease-out;
+}
+
+.LobbyMenu__stamp--good {
+  color: var(--pass-good);
+}
+
+.LobbyMenu__stamp--late {
+  left: 26px;
+  color: var(--pass-late);
+}
+
+.LobbyMenu__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+
+  > .Button {
+    flex: 1;
+    margin: 0;
+    padding: 4px 2px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+}
+
+.LobbyMenu__pass + .LobbyMenu__row {
+  margin-top: 12px;
+}
+
+.LobbyMenu__row > .LobbyMenu__big {
+  flex: 2;
+  padding: 9px;
+  border-radius: 4px;
+  line-height: 22px;
+  font-size: 15px;
+  letter-spacing: 3px;
+}
+
+.LobbyMenu__readyTag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--pass-good);
+  color: hsl(0, 0%, 100%);
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.LobbyMenu__row > .LobbyMenu__cancel {
+  padding: 9px 2px;
+  border-radius: 4px;
+  line-height: 22px;
+}
+
+.LobbyMenu__small {
+  margin-top: 10px;
+
+  > .Button {
+    padding: 2px;
+    font-size: 9.5px;
+    letter-spacing: 0.4px;
+  }
+}
