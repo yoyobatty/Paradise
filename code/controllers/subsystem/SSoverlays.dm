@@ -71,6 +71,10 @@ SUBSYSTEM_DEF(overlays)
 
 /proc/icon2appearance(icon)
 	var/static/image/iconbro = new()
+	// Icons made in code are new each time. Keeping them would only fill up the cache.
+	if(istype(icon, /icon))
+		iconbro.icon = icon
+		return iconbro.appearance
 	var/list/icon_cache = SSoverlays.overlay_icon_cache
 	. = icon_cache[icon]
 	if(!.)
@@ -103,14 +107,11 @@ SUBSYSTEM_DEF(overlays)
 #define NOT_QUEUED_ALREADY (!(flags_2 & OVERLAY_QUEUED_2))
 #define QUEUE_FOR_COMPILE flags_2 |= OVERLAY_QUEUED_2; SSoverlays.queue += src;
 /atom/proc/cut_overlays(priority = FALSE)
-	LAZYINITLIST(priority_overlays)
-	LAZYINITLIST(remove_overlays)
-	LAZYINITLIST(add_overlays)
-	remove_overlays = overlays.Copy()
-	add_overlays.Cut()
+	remove_overlays = length(overlays) ? overlays.Copy() : null
+	add_overlays = null
 
 	if(priority)
-		priority_overlays.Cut()
+		priority_overlays = null
 
 	//If not already queued for work and there are overlays to remove
 	if(NOT_QUEUED_ALREADY && length(remove_overlays))
@@ -120,18 +121,15 @@ SUBSYSTEM_DEF(overlays)
 	if(!overlays)
 		return
 	overlays = build_appearance_list(overlays)
-	LAZYINITLIST(add_overlays) //always initialized after this point
-	LAZYINITLIST(priority_overlays)
 	LAZYINITLIST(remove_overlays)
 	var/a_len = length(add_overlays)
 	var/r_len = length(remove_overlays)
 	var/p_len = length(priority_overlays)
 	remove_overlays += overlays
-	add_overlays -= overlays
+	LAZYREMOVE(add_overlays, overlays)
 
 	if(priority)
-		var/list/cached_priority = priority_overlays
-		LAZYREMOVE(cached_priority, overlays)
+		LAZYREMOVE(priority_overlays, overlays)
 
 	var/fa_len = length(add_overlays)
 	var/fr_len = length(remove_overlays)
@@ -147,17 +145,17 @@ SUBSYSTEM_DEF(overlays)
 
 	overlays = build_appearance_list(overlays)
 
-	LAZYINITLIST(add_overlays) //always initialized after this point
-	LAZYINITLIST(priority_overlays)
 	var/a_len = length(add_overlays)
 	var/p_len = length(priority_overlays)
 
 	if(priority)
+		LAZYINITLIST(priority_overlays)
 		priority_overlays += overlays  //or in the image. Can we use [image] = image?
 		var/fp_len = length(priority_overlays)
 		if(NOT_QUEUED_ALREADY && fp_len != p_len)
 			QUEUE_FOR_COMPILE
 	else
+		LAZYINITLIST(add_overlays)
 		add_overlays += overlays
 		var/fa_len = length(add_overlays)
 		if(NOT_QUEUED_ALREADY && fa_len != a_len)

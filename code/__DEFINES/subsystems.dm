@@ -152,12 +152,12 @@
 		var/list/po = A.priority_overlays;\
 		if(LAZYLEN(rm)){\
 			A.overlays -= rm;\
-			rm.Cut();\
 		}\
 		if(LAZYLEN(ad)){\
 			A.overlays |= ad;\
-			ad.Cut();\
 		}\
+		A.remove_overlays = null;\
+		A.add_overlays = null;\
 		if(LAZYLEN(po)){\
 			A.overlays |= po;\
 		}\
