@@ -65,6 +65,16 @@ research holder datum.
 	var/list/unblacklisted_designs = list()
 
 
+/// One copy of every design, shared by every research datum
+GLOBAL_LIST_EMPTY(all_designs)
+
+/// Returns the shared copy of every design. Designs are never changed after they are made.
+/proc/get_all_designs()
+	if(!length(GLOB.all_designs))
+		for(var/path in subtypesof(/datum/design))
+			GLOB.all_designs += new path()
+	return GLOB.all_designs
+
 /datum/research/New()		//Insert techs into possible_tech here. Known_tech automatically updated.
 	// MON DIEU!!!
 	// These are semi-global, but not TOTALLY global?
@@ -73,8 +83,7 @@ research holder datum.
 	// I imagine nothing good.
 	for(var/T in subtypesof(/datum/tech))
 		possible_tech += new T(src)
-	for(var/D in subtypesof(/datum/design))
-		possible_designs += new D(src)
+	possible_designs += get_all_designs()
 	RefreshResearch()
 
 
@@ -229,8 +238,7 @@ research holder datum.
 /datum/research/biogenerator/New()
 	for(var/T in (subtypesof(/datum/tech)))
 		possible_tech += new T(src)
-	for(var/path in subtypesof(/datum/design))
-		var/datum/design/D = new path(src)
+	for(var/datum/design/D as anything in get_all_designs())
 		possible_designs += D
 		if((D.build_type & BIOGENERATOR) && ("initial" in D.category))
 			AddDesign2Known(D)
@@ -244,8 +252,7 @@ research holder datum.
 /datum/research/smelter/New()
 	for(var/T in (subtypesof(/datum/tech)))
 		possible_tech += new T(src)
-	for(var/path in subtypesof(/datum/design))
-		var/datum/design/D = new path(src)
+	for(var/datum/design/D as anything in get_all_designs())
 		possible_designs += D
 		if((D.build_type & SMELTER) && ("initial" in D.category))
 			AddDesign2Known(D)
