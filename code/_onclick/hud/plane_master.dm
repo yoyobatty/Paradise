@@ -364,41 +364,41 @@
 	lava_flow_period = LAVA_HEAT_B_FLOW_PERIOD
 	lava_flow_swapped = TRUE
 
-/// Hidden plane with only filters: the white-hot layer's mask, where the heat map is over 0.671
+/// Hidden plane with only filters: the white-hot layer's mask, where the heat map is over 0.702
 /atom/movable/screen/plane_master/lava_hot_mask
 	name = "white-hot lava mask plane master"
 	plane = LAVA_HOT_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_HOT_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -20.134, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -21.06, 0, 0, 0, 0)
 
-/// Hidden plane with only filters: the cooler lava's mask, where the heat map is under 0.516
+/// Hidden plane with only filters: the cooler lava's mask, where the heat map is under 0.518
 /atom/movable/screen/plane_master/lava_red_mask
 	name = "cooling lava mask plane master"
 	plane = LAVA_RED_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_RED_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.484, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.54, 0, 0, 0, 0)
 
-/// Hidden plane with only filters: the rock's mask, where the heat map is under 0.418, with a sharp edge
+/// Hidden plane with only filters: the rock's mask, where the heat map is under 0.399, with a sharp edge
 /atom/movable/screen/plane_master/lava_crust_mask
 	name = "lava crust mask plane master"
 	plane = LAVA_CRUST_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_CRUST_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16.719, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.96, 0, 0, 0, 0)
 
-/// Hidden plane with only filters: how near the lava's edge the rock is, 1 at the edge to 0 at 0.12 cooler (heat 0.298)
+/// Hidden plane made only of filters. Holds how near the crust is to its edge with the lava, 1 at the edge down to 0.
 /atom/movable/screen/plane_master/lava_near_mask
 	name = "lava edge mask plane master"
 	plane = LAVA_NEAR_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_NEAR_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, 8.333, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2.483, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, 8.333, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2.325, 0, 0, 0, 0)
 
 /// A subtle orange glow added on the rock near the lava, strongest at its edge
 /atom/movable/screen/plane_master/lava_rock_glow

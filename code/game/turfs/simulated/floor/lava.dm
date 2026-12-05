@@ -2,12 +2,15 @@
 #define LAVA_HAZE_KINDS 4
 /// How many of them have versions for a pool's west and east edges
 #define LAVA_HAZE_EDGE_KINDS 2
-/// Number of ember variants in icons/effects/lava_embers.dmi; as many tiles again get none
-#define LAVA_EMBER_KINDS 6
-/// Hot lava's connected surface repeats every this many tiles each way, see icons/turf/floors/lava_surface.dmi
+/// Number of ember variants in icons/effects/lava_embers.dmi. Half the lava tiles get none.
+#define LAVA_EMBER_KINDS 12
+/// How many tiles hot lava's surface layers span before they repeat, see icons/turf/floors/lava_surface.dmi
 #define LAVA_SURFACE_SIZE 8
-/// Number of bubble variants; one hot lava tile in LAVA_BUBBLE_EVERY gets one
-#define LAVA_BUBBLE_KINDS 8
+/// The two heat maps repeat every 11 and 13 tiles. Together they only repeat every 143.
+#define LAVA_HEAT_A_SIZE 11
+#define LAVA_HEAT_B_SIZE 13
+/// Number of bubble variants. One hot lava tile in LAVA_BUBBLE_EVERY gets one.
+#define LAVA_BUBBLE_KINDS 24
 #define LAVA_BUBBLE_EVERY 4
 /// Light range and power of lava at the edge of a pool, which lights the ground around it
 #define LAVA_SHORE_LIGHT_RANGE 4
@@ -66,9 +69,10 @@
 	add_lava_effect_tile(src)
 	if(!hot_looks)
 		return
-	var/ember_kind = (x * 5 + y * 11) % (LAVA_EMBER_KINDS * 2)
-	if(ember_kind < LAVA_EMBER_KINDS)
-		add_overlay(get_lava_embers(ember_kind))
+	// Half the tiles get sparks. The roll's lowest bit says which, the rest picks the kind.
+	var/ember_roll = lava_hash(x, y, 1)
+	if(!(ember_roll % 2))
+		add_overlay(get_lava_embers(round(ember_roll / 2) % LAVA_EMBER_KINDS))
 	if(!mapload)
 		update_lava_lights_around(src)
 
@@ -98,7 +102,7 @@
 		var/side = ""
 		if(!isnull(smoothing_junction))
 			side = "[(smoothing_junction & WEST) ? "" : "w"][(smoothing_junction & EAST) ? "" : "e"]"
-		var/kind = (x * 7 + y * 13) % (side ? LAVA_HAZE_EDGE_KINDS : LAVA_HAZE_KINDS)
+		var/kind = lava_hash(x, y, 3) % (side ? LAVA_HAZE_EDGE_KINDS : LAVA_HAZE_KINDS)
 		lava_glow_overlays += get_lava_heat_haze(kind, side)
 	add_overlay(lava_glow_overlays)
 
@@ -460,13 +464,37 @@
 	made[key] = glow
 	return glow
 
-/// Returns hot lava's pieces at map position `x`, `y`: its layers, heat map and flow maps, and maybe a bubble
+/// Returns a scrambled number from 0 to 8166 for map position `x`, `y`, different for each `salt`
+/proc/lava_hash(x, y, salt = 0)
+	// Every step stays under 2^24, the biggest whole number BYOND keeps exact
+	var/h = (x * 7919 + y * 4271 + salt * 6007) % 8191
+	h = (h * 1543 + y * 97 + (x * y) % 251 * 29 + salt * 131) % 8179
+	h = (h * 2027 + x * 61 + salt * 389) % 8171
+	return (h * 1301 + y * 53) % 8167
+
+/// Returns hot lava's layers, heat maps and flow maps at map position `x`, `y`, and maybe a bubble
 /proc/get_lava_surface(x, y)
+	// One roll gives both the chance of a bubble and its kind. Every kind is equally likely.
+	var/roll = lava_hash(x, y, 2)
+	var/bubble = (roll % LAVA_BUBBLE_EVERY) ? -1 : round(roll / LAVA_BUBBLE_EVERY) % LAVA_BUBBLE_KINDS
+	. = get_lava_layers("[x % LAVA_SURFACE_SIZE]-[y % LAVA_SURFACE_SIZE]") + list(
+		get_lava_piece("heata-[x % LAVA_HEAT_A_SIZE]-[y % LAVA_HEAT_A_SIZE]", LAVA_HEAT_PLANE),
+		get_lava_piece("heatb-[x % LAVA_HEAT_B_SIZE]-[y % LAVA_HEAT_B_SIZE]", LAVA_HEAT_B_PLANE),
+	)
+	if(bubble >= 0)
+		. += get_lava_piece("bubble-[bubble]", FLOAT_PLANE)
+
+/// Returns the lava_surface.dmi state `icon_state` on `plane`, made once
+/proc/get_lava_piece(icon_state, plane)
 	var/static/list/made = list()
-	var/piece = "[x % LAVA_SURFACE_SIZE]-[y % LAVA_SURFACE_SIZE]"
-	var/bubble = ((x * 7 + y * 3) % LAVA_BUBBLE_EVERY) ? -1 : (x * 3 + y * 5) % LAVA_BUBBLE_KINDS
-	var/key = "[piece]|[bubble]"
-	. = made[key]
+	. = made[icon_state]
+	if(!.)
+		. = made[icon_state] = mutable_appearance('icons/turf/floors/lava_surface.dmi', icon_state, plane = plane)
+
+/// Returns the lava layers that repeat every LAVA_SURFACE_SIZE tiles for `piece` "x-y", made once
+/proc/get_lava_layers(piece)
+	var/static/list/made = list()
+	. = made[piece]
 	if(.)
 		return
 	. = list(
@@ -479,14 +507,10 @@
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "rockglow-[piece]", plane = LAVA_ROCK_GLOW_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "trail-[piece]", plane = LAVA_TRAIL_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "trailorder-[piece]", plane = LAVA_TRAIL_ORDER_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "heata-[piece]", plane = LAVA_HEAT_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "heatb-[piece]", plane = LAVA_HEAT_B_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "flowa-[piece]", plane = LAVA_FLOW_A_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "flowb-[piece]", plane = LAVA_FLOW_B_PLANE),
 	)
-	if(bubble >= 0)
-		. += mutable_appearance('icons/turf/floors/lava_surface.dmi', "bubble-[bubble]")
-	made[key] = .
+	made[piece] = .
 
 /// Returns hot lava's edge for smoothing `junction`
 /proc/get_lava_edge(junction)
@@ -618,6 +642,8 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 #undef LAVA_HAZE_EDGE_KINDS
 #undef LAVA_EMBER_KINDS
 #undef LAVA_SURFACE_SIZE
+#undef LAVA_HEAT_A_SIZE
+#undef LAVA_HEAT_B_SIZE
 #undef LAVA_BUBBLE_KINDS
 #undef LAVA_BUBBLE_EVERY
 #undef LAVA_SHORE_LIGHT_RANGE
