@@ -94,7 +94,8 @@
 /turf/simulated/floor/lava/proc/update_lava_glow()
 	if(lava_glow_overlays)
 		cut_overlay(lava_glow_overlays)
-	lava_glow_overlays = list(get_lava_glow(icon, icon_state, EMISSIVE_PLANE, hot_looks), get_lava_glow(icon, icon_state, LAVA_GLOW_PLANE))
+	// Hot lava lights itself by its heat, see the lava self glow plane master
+	lava_glow_overlays = list(get_lava_glow(icon, icon_state, hot_looks ? LAVA_AREA_PLANE : EMISSIVE_PLANE), get_lava_glow(icon, icon_state, LAVA_GLOW_PLANE))
 	if(hot_looks && !isnull(smoothing_junction) && smoothing_junction != 255)
 		lava_glow_overlays += get_lava_edge(smoothing_junction)
 	if(hot_looks)
@@ -439,21 +440,16 @@
 	. = shimmer
 	made[state] = .
 
-/**
- * Returns the glow overlay for a lava sprite on `plane`, shared by every tile with that sprite.
- *
- * The colour matrix sets alpha from brightness, so the grey crust doesn't glow and the molten rock glows fully.
- * White on the emissive plane, its own colours on the lava glow plane. All of `hot` lava is emissive, dark crust too.
- */
-/proc/get_lava_glow(icon, icon_state, plane, hot = FALSE)
+/// Returns the glow overlay for a lava sprite on `plane`, shared by every tile with that sprite
+/proc/get_lava_glow(icon, icon_state, plane)
 	var/static/list/made = list()
-	var/key = "[icon]|[icon_state]|[plane]|[hot]"
+	var/key = "[icon]|[icon_state]|[plane]"
 	. = made[key]
 	if(.)
 		return
 	var/mutable_appearance/glow = mutable_appearance(icon, icon_state, plane = plane)
-	if(plane == EMISSIVE_PLANE && hot)
-		// The rock in the edge sprites is grey and lava is red, so red over blue gives the alpha
+	if(plane == LAVA_AREA_PLANE)
+		// All of the lava is white here. Edge sprites have grey rock and red lava, and red over blue tells them apart.
 		glow.color = list(0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, -25, 0, 0, 0, 0, 1, 1, 1, 0)
 	else if(plane == EMISSIVE_PLANE)
 		// Alpha comes from brightness. The grey crust doesn't glow and the molten rock glows fully.
@@ -623,6 +619,12 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 			mymob?.client?.screen |= master
 	if(!on)
 		remove_lava_planes()
+	// How much hot lava lights itself goes into the emissive plane before its colours are made a mask
+	var/atom/movable/screen/plane_master/emissive = plane_masters["[EMISSIVE_PLANE]"]
+	if(emissive && on)
+		emissive.add_filter("lava_self_glow", 0, layering_filter(render_source = LAVA_SELF_GLOW_RENDER_TARGET, blend_mode = BLEND_ADD))
+	else
+		emissive?.remove_filter("lava_self_glow")
 	// Only copy the game world plane while the bloom needs it
 	var/atom/movable/screen/plane_master/world_master = plane_masters["[GAME_PLANE]"]
 	if(world_master)

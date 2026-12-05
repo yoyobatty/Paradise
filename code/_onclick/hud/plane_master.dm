@@ -263,10 +263,12 @@
 	add_filter("bloom", 1, bloom_filter(threshold = "#000000", size = 3, offset = 2, alpha = 255))
 	// Wider, fainter glow that pulses, see update_filters()
 	add_filter("bloom_wide", 2, bloom_filter(threshold = "#000000", size = 10, offset = 2, alpha = LAVA_GLOW_WIDE_LOW))
-	// Only glow around the lava, the lava itself is already full bright from the emissive plane
+	// Only glow around the lava, the lava itself is already lit from the emissive plane
 	add_filter("not_over_lava", 3, alpha_mask_filter(render_source = EMISSIVE_RENDER_TARGET, flags = MASK_INVERSE))
 	// Don't glow over mobs or objects in front of the lava
 	add_filter("not_over_things", 4, alpha_mask_filter(render_source = GAME_PLANE_RENDER_TARGET, flags = MASK_INVERSE))
+	// Hot lava's dark crust isn't emissive. This keeps the glow off it too.
+	add_filter("not_over_hot_lava", 5, alpha_mask_filter(render_source = LAVA_AREA_RENDER_TARGET, flags = MASK_INVERSE))
 
 // The wide glow's pulse stops whenever the filters are rebuilt. We start it again here.
 /atom/movable/screen/plane_master/lava_glow/update_filters()
@@ -364,32 +366,32 @@
 	lava_flow_period = LAVA_HEAT_B_FLOW_PERIOD
 	lava_flow_swapped = TRUE
 
-/// Hidden plane with only filters: the white-hot layer's mask, where the heat map is over 0.702
+/// Hidden plane made only of filters. Holds the white-hot layer's mask, which fades in from heat 0.657 to 0.782.
 /atom/movable/screen/plane_master/lava_hot_mask
 	name = "white-hot lava mask plane master"
 	plane = LAVA_HOT_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_HOT_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -21.06, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -5.252, 0, 0, 0, 0)
 
-/// Hidden plane with only filters: the cooler lava's mask, where the heat map is under 0.518
+/// Hidden plane made only of filters. Holds the cooler lava's mask, which fades in from heat 0.564 down to 0.439.
 /atom/movable/screen/plane_master/lava_red_mask
 	name = "cooling lava mask plane master"
 	plane = LAVA_RED_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_RED_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, -30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.54, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, -8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4.51, 0, 0, 0, 0)
 
-/// Hidden plane with only filters: the rock's mask, where the heat map is under 0.399, with a sharp edge
+/// Hidden plane made only of filters. Holds the crust's mask, which fades in from heat 0.423 down to 0.351.
 /atom/movable/screen/plane_master/lava_crust_mask
 	name = "lava crust mask plane master"
 	plane = LAVA_CRUST_MASK_PLANE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	render_target = LAVA_CRUST_MASK_RENDER_TARGET
 	lava_effect = TRUE
-	lava_threshold = list(0, 0, 0, -40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.96, 0, 0, 0, 0)
+	lava_threshold = list(0, 0, 0, -14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5.918, 0, 0, 0, 0)
 
 /// Hidden plane made only of filters. Holds how near the crust is to its edge with the lava, 1 at the edge down to 0.
 /atom/movable/screen/plane_master/lava_near_mask
@@ -400,7 +402,30 @@
 	lava_effect = TRUE
 	lava_threshold = list(0, 0, 0, 8.333, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -2.325, 0, 0, 0, 0)
 
-/// A subtle orange glow added on the rock near the lava, strongest at its edge
+/// Hidden plane made only of filters. Holds how much hot lava lights itself, in grey for the emissive plane.
+/// None for crust, a third for cooler lava, two thirds for molten lava and full for white-hot.
+/atom/movable/screen/plane_master/lava_self_glow
+	name = "lava self glow plane master"
+	plane = LAVA_SELF_GLOW_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_SELF_GLOW_RENDER_TARGET
+	lava_effect = TRUE
+	lava_threshold = list(3.125, 3.125, 3.125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -1.25, -1.25, -1.25, 0)
+
+/atom/movable/screen/plane_master/lava_self_glow/Initialize(mapload)
+	. = ..()
+	// A mob or object on the lava isn't lit by it
+	add_filter("not_over_things", 4, alpha_mask_filter(render_source = GAME_PLANE_RENDER_TARGET, flags = MASK_INVERSE))
+
+/// Hidden plane with the lava part of every hot lava tile. Keeps the glow's halo off the lava itself.
+/atom/movable/screen/plane_master/lava_area
+	name = "lava area plane master"
+	plane = LAVA_AREA_PLANE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	render_target = LAVA_AREA_RENDER_TARGET
+	lava_effect = TRUE
+
+/// A subtle orange glow added on the crust near the lava, strongest at the crust's edge
 /atom/movable/screen/plane_master/lava_rock_glow
 	name = "lava rock glow plane master"
 	plane = LAVA_ROCK_GLOW_PLANE

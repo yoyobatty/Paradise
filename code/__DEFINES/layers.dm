@@ -9,7 +9,13 @@
 #define PLANE_SPACE -95
 #define PLANE_SPACE_PARALLAX -90
 
-/// Hidden planes with the two maps that make hot lava flow, see /atom/movable/screen/plane_master/proc/start_lava_flow()
+/// Hidden plane with how much hot lava lights itself, added to the emissive plane
+#define LAVA_SELF_GLOW_PLANE -28
+#define LAVA_SELF_GLOW_RENDER_TARGET "*LAVA_SELF_GLOW_RENDER_TARGET"
+/// Hidden plane with the lava part of every hot lava tile. Keeps the glow's halo off the lava itself.
+#define LAVA_AREA_PLANE -27
+#define LAVA_AREA_RENDER_TARGET "*LAVA_AREA_RENDER_TARGET"
+/// Hidden planes with the two maps that make hot lava flow, see the plane master proc start_lava_flow()
 #define LAVA_FLOW_B_PLANE -26
 #define LAVA_FLOW_B_RENDER_TARGET "*LAVA_FLOW_B_RENDER_TARGET"
 #define LAVA_FLOW_A_PLANE -25
