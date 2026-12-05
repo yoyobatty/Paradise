@@ -319,24 +319,23 @@ GLOBAL_VAR_INIT(global_singulo_id, 1)
 				else
 					consume(X)
 
-/// Shows A spiralling into us as it's eaten. Only so many a second, a big one eats far more than anyone can watch.
-/obj/singularity/proc/show_swallow(atom/A)
+/// Returns TRUE if A would be drawn spiralling into us when we eat it
+/obj/singularity/proc/can_show_swallow(atom/A)
 	if(current_size < STAGE_THREE || A.invisibility || !A.alpha || iseffect(A))
-		return
+		return FALSE
 	// eat() consumes every turf in reach each fire, so space it already ate would spiral in too
-	if(isspaceturf(A))
-		return
+	return !isspaceturf(A)
+
+/// Shows `look` spiralling into us from turf T. Only so many a second, a big one eats far more than anyone can watch.
+/obj/singularity/proc/show_swallow(look, turf/T)
 	var/second = world.time - (world.time % 10)
 	if(second != swallow_second)
 		swallow_second = second
 		swallows_left = 25
 	if(swallows_left <= 0)
 		return
-	var/turf/T = get_turf(A)
-	if(!T)
-		return
 	swallows_left--
-	new /obj/effect/temp_visual/singularity_swallow(T, A, src)
+	new /obj/effect/temp_visual/singularity_swallow(T, look, src)
 
 /obj/effect/temp_visual/singularity_swallow
 	duration = 8
@@ -344,11 +343,11 @@ GLOBAL_VAR_INIT(global_singulo_id, 1)
 	layer = MASSIVE_OBJ_LAYER
 	appearance_flags = KEEP_TOGETHER | PIXEL_SCALE
 
-/obj/effect/temp_visual/singularity_swallow/Initialize(mapload, atom/eaten, obj/singularity/S)
+/obj/effect/temp_visual/singularity_swallow/Initialize(mapload, look, obj/singularity/S)
 	. = ..()
-	if(!eaten || !S)
+	if(!look || !S)
 		return INITIALIZE_HINT_QDEL
-	appearance = eaten.appearance
+	appearance = look
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	plane = GAME_PLANE
 	layer = MASSIVE_OBJ_LAYER - 0.01
@@ -362,8 +361,14 @@ GLOBAL_VAR_INIT(global_singulo_id, 1)
 	animate(pixel_x = pixel_x + dx, pixel_y = pixel_y + dy, transform = matrix().Scale(0.05).Turn(turn * 3), alpha = 0, time = 4, easing = QUAD_EASING | EASE_IN)
 
 /obj/singularity/proc/consume(atom/A)
-	show_swallow(A)
+	// Indestructible walls and floors come through this. Only things that are really eaten spiral in.
+	var/old_look = can_show_swallow(A) ? A.appearance : null
+	var/old_type = A.type
+	var/turf/old_turf = get_turf(A)
 	var/gain = A.singularity_act(current_size)
+	// A torn up turf changes type and a gibbed mob goes invisible until it is deleted
+	if(old_look && old_turf && (QDELETED(A) || A.type != old_type || A.invisibility))
+		show_swallow(old_look, old_turf)
 	src.energy += gain
 	if(istype(A, /obj/machinery/atmospherics/supermatter_crystal) && !consumedSupermatter)
 		desc = "[initial(desc)] It glows fiercely with inner fire."
