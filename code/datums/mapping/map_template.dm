@@ -23,7 +23,18 @@
 	if(bounds)
 		width = bounds[MAP_MAXX] // Assumes all templates are rectangular, have a single Z level, and begin at 1,1,1
 		height = bounds[MAP_MAXY]
+		// RandomOrientation maps pick a new turn when they load. Make room for them either way round
+		if(width != height && map_may_rotate(path))
+			width = max(width, height)
+			height = width
 	return bounds
+
+/// Returns TRUE if the mapmanip config next to this .dmm can turn the map 90 degrees on load
+/proc/map_may_rotate(path)
+	var/config_path = "[copytext("[path]", 1, -4)].jsonc"
+	if(!fexists(config_path))
+		return FALSE
+	return findtext(wrap_file2text(config_path), "RandomOrientation") != 0
 
 /datum/map_template/proc/load(turf/T, centered = 0)
 	var/turf/placement = T
