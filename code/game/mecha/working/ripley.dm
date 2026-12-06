@@ -260,6 +260,9 @@
 	if(..())
 		return
 	if(href_list["drop_from_cargo"])
+		// The base mecha Topic() never returns anything. Make sure the pilot is the one clicking
+		if(usr != occupant || usr.stat != CONSCIOUS)
+			return
 		var/obj/O = locate(href_list["drop_from_cargo"])
 		if(O && (O in cargo))
 			occupant_message(SPAN_NOTICE("You unload [O]."))
