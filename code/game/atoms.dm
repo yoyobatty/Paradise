@@ -553,6 +553,10 @@
 	if(updates & UPDATE_ICON_STATE)
 		update_icon_state()
 		SEND_SIGNAL(src, COMSIG_ATOM_UPDATE_ICON_STATE)
+		if(ismovable(src))
+			var/atom/movable/movable_src = src
+			if(movable_src.generic_em_block)
+				movable_src.update_generic_emissive_block()
 
 	if(updates & UPDATE_OVERLAYS)
 		var/list/new_overlays = update_overlays(updates)
