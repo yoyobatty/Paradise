@@ -357,7 +357,7 @@
 			var/datum/milla_safe/visible_anomalous_particulate/milla = new()
 			milla.invoke_async(src)
 		if(FLUX) // Science we need like 10 power cells please
-			if(to_be_modified.apc)
+			if(length(to_be_modified.apc))
 				var/obj/machinery/power/apc/A = to_be_modified.apc[1]
 				if(A.operating && A.cell)
 					A.cell.charge = max(0, A.cell.charge - 25)
