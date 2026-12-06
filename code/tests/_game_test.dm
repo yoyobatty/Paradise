@@ -61,6 +61,8 @@ GLOBAL_LIST_EMPTY(game_test_tguis)
 	var/succeeded = TRUE
 	var/list/allocated
 	var/list/fail_reasons
+	/// Does this test run after all the others?
+	var/run_last = FALSE
 
 /datum/game_test/New()
 

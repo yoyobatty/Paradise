@@ -36,7 +36,15 @@
 	log_world("Test runner: game tests.")
 	CHECK_TICK
 
-	for(var/I in subtypesof(/datum/game_test) - /datum/game_test/room_test)
+	var/list/tests_to_run = list()
+	var/list/tests_to_run_last = list()
+	for(var/datum/game_test/test_type as anything in subtypesof(/datum/game_test) - /datum/game_test/room_test)
+		if(initial(test_type.run_last))
+			tests_to_run_last += test_type
+		else
+			tests_to_run += test_type
+
+	for(var/I in tests_to_run + tests_to_run_last)
 		var/datum/game_test/test = new I
 		test_logs[I] = list()
 

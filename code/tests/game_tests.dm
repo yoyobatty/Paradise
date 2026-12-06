@@ -30,6 +30,7 @@
 #include "test_config_sanity.dm"
 #include "test_cooking.dm"
 #include "test_crafting_lists.dm"
+#include "test_create_and_destroy.dm"
 #include "test_dynamic_budget.dm"
 #include "test_elements.dm"
 #include "test_emotes.dm"
