@@ -433,7 +433,8 @@ GLOBAL_LIST_EMPTY(station_turfs)
 /turf/simulated/AfterChange(ignore_air = FALSE, keep_cabling = FALSE)
 	..()
 	RemoveLattice()
-	if(!ignore_air)
+	// Before atmos starts there's no air nearby to share. Atmos gives every turf its air when it starts.
+	if(!ignore_air && SSair.initialized)
 		var/datum/milla_safe/turf_assimilate_air/milla = new()
 		milla.invoke_async(src)
 
