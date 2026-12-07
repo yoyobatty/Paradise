@@ -225,6 +225,7 @@ GLOBAL_LIST_INIT(command_strings, list(
 /mob/living/basic/bot/Destroy()
 	GLOB.bots_list -= src
 	calling_ai = null
+	remove_innate_hud()
 	QDEL_NULL(paicard)
 	QDEL_NULL(pa_system)
 	QDEL_NULL(Radio)
@@ -282,11 +283,20 @@ GLOBAL_LIST_INIT(command_strings, list(
 /mob/living/basic/bot/death(gibbed)
 	if(paicard)
 		ejectpai()
-	var/datum/atom_hud/data_hud = GLOB.huds[data_hud_type]
-	if(data_hud)
-		data_hud.remove_hud_from(src, "Innate")
+	remove_innate_hud()
 	explode()
 	return ..()
+
+/// Takes the bot off its own data HUD
+/mob/living/basic/bot/proc/remove_innate_hud()
+	if(isnull(data_hud_type))
+		return
+	var/datum/atom_hud/data_hud = GLOB.huds[data_hud_type]
+	if(!(src in data_hud.hudusers))
+		return
+	// remove_hud_from() skips HUDs in permanent_huds, where bots keep their diagnostic HUDs
+	permanent_huds -= data_hud
+	data_hud.remove_hud_from(src, "Innate")
 
 /mob/living/basic/bot/proc/explode()
 	visible_message(SPAN_BOLDNOTICE("[src] blows apart!"))
