@@ -30,6 +30,7 @@ type Gear = {
   desc: string;
   icon: string;
   icon_state: string;
+  image?: string;
   cost: number;
   gear_tier: number;
   allowed_roles: string[];
@@ -243,6 +244,7 @@ const LoadoutGears = (props) => {
             imageSize={84}
             dmIcon={gear.icon}
             dmIconState={gear.icon_state}
+            base64={gear.image}
             tooltip={(gear.name.length > maxTextLength || gear.gear_tier > 0) && tooltipText}
             tooltipPosition={'bottom'}
             selected={selected}
@@ -296,6 +298,7 @@ const LoadoutEquipped = (props) => {
               imageSize={32}
               dmIcon={gear.icon}
               dmIconState={gear.icon_state}
+              base64={gear.image}
               buttons={
                 <>
                   {Object.entries(gear.tweaks).length > 0 && (
