@@ -57,8 +57,13 @@
 
 /obj/item/reagent_containers/cooking/Destroy()
 	. = ..()
-	qdel(tracker)
-	qdel(lip_effect)
+	QDEL_NULL(tracker)
+	QDEL_NULL(lip_effect)
+	if(surface)
+		var/obj/machinery/cooking/machine = surface.parent
+		machine.vis_contents.Remove(src)
+		surface.container = null
+		surface = null
 
 /obj/item/reagent_containers/cooking/examine(mob/user)
 	. = ..()

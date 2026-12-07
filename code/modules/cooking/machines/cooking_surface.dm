@@ -26,6 +26,14 @@ RESTRICT_TYPE(/datum/cooking_surface)
 	. = ..()
 	parent = parent_
 
+/datum/cooking_surface/Destroy(force, ...)
+	if(container)
+		UnregisterSignal(container, COMSIG_PARENT_EXAMINE)
+		container.surface = null
+		container = null
+	parent = null
+	return ..()
+
 /datum/cooking_surface/proc/container_examine(datum/source, mob/user, list/examine_list)
 	SIGNAL_HANDLER // COMSIG_PARENT_EXAMINE
 	examine_list += SPAN_NOTICE("[examine_text()]")
