@@ -21,6 +21,8 @@
 #define LAVA_HEAT_SCREEN_FULL 12
 /// Size of a map chunk in tiles, for checking if a player is near lava
 #define LAVA_EFFECT_CHUNK 16
+/// How many tiles past the edges of a player's screen the big lava layer pictures reach
+#define LAVA_LAYERS_MARGIN 2
 
 /**
  * Lava turf, burns things that are on it.
@@ -489,7 +491,8 @@
 	if(!.)
 		. = made[icon_state] = mutable_appearance('icons/turf/floors/lava_surface.dmi', icon_state, plane = plane)
 
-/// Returns the lava layers that repeat every LAVA_SURFACE_SIZE tiles for `piece` "x-y", made once
+/// Returns the molten layer and flow maps that repeat every LAVA_SURFACE_SIZE tiles for `piece` "x-y", made once.
+/// The other layers are a few big pictures for each player, see place_lava_layers(). Those cost the client far less.
 /proc/get_lava_layers(piece)
 	var/static/list/made = list()
 	. = made[piece]
@@ -497,18 +500,41 @@
 		return
 	. = list(
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "molten-[piece]"),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "red-[piece]", plane = LAVA_RED_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "causticA-[piece]", plane = LAVA_CAUSTIC_A_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "causticB-[piece]", plane = LAVA_CAUSTIC_B_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "hot-[piece]", plane = LAVA_HOT_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "crust-[piece]", plane = LAVA_CRUST_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "rockglow-[piece]", plane = LAVA_ROCK_GLOW_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "trail-[piece]", plane = LAVA_TRAIL_PLANE),
-		mutable_appearance('icons/turf/floors/lava_surface.dmi', "trailorder-[piece]", plane = LAVA_TRAIL_ORDER_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "flowa-[piece]", plane = LAVA_FLOW_A_PLANE),
 		mutable_appearance('icons/turf/floors/lava_surface.dmi', "flowb-[piece]", plane = LAVA_FLOW_B_PLANE),
 	)
 	made[piece] = .
+
+/// Returns `cols` by `rows` big pictures of each lava layer, made once. Their planes' masks keep them on the lava.
+/proc/get_lava_layer_sheet(cols, rows)
+	var/static/list/made = list()
+	var/key = "[cols]x[rows]"
+	. = made[key]
+	if(.)
+		return
+	var/static/list/layer_planes = list(
+		"red" = LAVA_RED_PLANE,
+		"causticA" = LAVA_CAUSTIC_A_PLANE,
+		"causticB" = LAVA_CAUSTIC_B_PLANE,
+		"hot" = LAVA_HOT_PLANE,
+		"crust" = LAVA_CRUST_PLANE,
+		"rockglow" = LAVA_ROCK_GLOW_PLANE,
+		"trail" = LAVA_TRAIL_PLANE,
+		"trailorder" = LAVA_TRAIL_ORDER_PLANE,
+	)
+	var/size = LAVA_SURFACE_SIZE * world.icon_size
+	var/mutable_appearance/sheet = new()
+	sheet.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	for(var/layer_name in layer_planes)
+		for(var/column in 0 to cols - 1)
+			for(var/row in 0 to rows - 1)
+				var/mutable_appearance/picture = mutable_appearance('icons/turf/floors/lava_layers.dmi', layer_name, plane = layer_planes[layer_name])
+				picture.pixel_x = column * size
+				picture.pixel_y = row * size
+				picture.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+				sheet.overlays += picture
+	made[key] = sheet
+	return sheet
 
 /// Returns hot lava's edge for smoothing `junction`
 /proc/get_lava_edge(junction)
@@ -589,6 +615,9 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 		var/near = !!(T && lava_effects_near(T))
 		if(near != hud.lava_effects_on)
 			hud.set_lava_effects(near)
+		else if(near)
+			// Catches a view that moved without a step, like a camera console's
+			hud.place_lava_layers()
 		// Living mobs right by hot lava get the heat at the edges of their screen. More lava makes it stronger.
 		var/lava_close = (near && isliving(viewer)) ? count_lava_close(get_turf(viewer)) : 0
 		if(lava_close)
@@ -626,7 +655,14 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 		master.set_lava_effects(on)
 		if(on)
 			mymob?.client?.screen |= master
-	if(!on)
+	if(on)
+		var/client/viewer = mymob?.client
+		if(viewer)
+			if(!viewer.lava_layers)
+				viewer.lava_layers = new
+			viewer.images |= viewer.lava_layers
+			place_lava_layers()
+	else
 		remove_lava_planes()
 	// How much hot lava lights itself goes into the emissive plane before its colours are made a mask
 	var/atom/movable/screen/plane_master/emissive = plane_masters["[EMISSIVE_PLANE]"]
@@ -639,7 +675,7 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 	if(world_master)
 		world_master.render_target = on ? GAME_PLANE_RENDER_TARGET : null
 
-/// Takes lava's plane masters off the player's screen
+/// Takes lava's plane masters and big layer pictures off the player's screen
 /datum/hud/proc/remove_lava_planes()
 	var/client/viewer = mymob?.client
 	if(!viewer)
@@ -648,6 +684,29 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 		var/atom/movable/screen/plane_master/master = plane_masters[plane]
 		if(master.lava_effect)
 			viewer.screen -= master
+	viewer.images -= viewer.lava_layers
+
+/// Lines the big pictures of lava's layers up with the map under the player's view. Called when the view moves.
+/datum/hud/proc/place_lava_layers()
+	var/client/viewer = mymob?.client
+	var/image/layers = viewer?.lava_layers
+	if(!layers)
+		return
+	var/turf/here = get_turf(viewer.eye)
+	if(!here)
+		layers.loc = null
+		return
+	var/list/view_size = getviewsize(viewer.view)
+	// How many tiles the pictures reach left and right of the middle of the screen, and up and down
+	var/reach_x = round(view_size[1] / 2) + LAVA_LAYERS_MARGIN
+	var/reach_y = round(view_size[2] / 2) + LAVA_LAYERS_MARGIN
+	// The bottom left picture starts on a tile where the layers start over
+	var/left = FLOOR(here.x - reach_x, LAVA_SURFACE_SIZE)
+	var/bottom = FLOOR(here.y - reach_y, LAVA_SURFACE_SIZE)
+	layers.appearance = get_lava_layer_sheet(CEILING(2 * reach_x / LAVA_SURFACE_SIZE, 1) + 1, CEILING(2 * reach_y / LAVA_SURFACE_SIZE, 1) + 1)
+	layers.pixel_x = (left - here.x) * world.icon_size
+	layers.pixel_y = (bottom - here.y) * world.icon_size
+	layers.loc = here
 
 #undef LAVA_HAZE_KINDS
 #undef LAVA_HAZE_EDGE_KINDS
@@ -662,3 +721,4 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 #undef LAVA_HEAT_SCREEN_RANGE
 #undef LAVA_HEAT_SCREEN_FULL
 #undef LAVA_EFFECT_CHUNK
+#undef LAVA_LAYERS_MARGIN

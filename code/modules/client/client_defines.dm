@@ -189,6 +189,9 @@
 	/*
 	PARALAX RELATED VARIABLES
 	*/
+	/// Big pictures of hot lava's layers under this client's view, see place_lava_layers()
+	var/image/lava_layers
+
 	/// List of parallax layers a client is viewing. Accessed when paralax is updated
 	var/list/parallax_layers
 	/// A cached list of available parallax layers. This may potentially be changeable to a static variable. Updated upon changing parallax prefs

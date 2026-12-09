@@ -323,6 +323,8 @@
 	lava_flow_period = LAVA_CAUSTIC_FLOW_PERIOD
 	lava_mask_target = LAVA_RED_MASK_RENDER_TARGET
 	lava_mask_inverse = TRUE
+	// The red mask is empty off the lava. This keeps the veins from showing there.
+	lava_second_mask_target = LAVA_AREA_RENDER_TARGET
 
 /// The second layer of bright veins, bigger and slower, moving the other way
 /atom/movable/screen/plane_master/lava_caustic_b
@@ -336,6 +338,8 @@
 	lava_flow_swapped = TRUE
 	lava_mask_target = LAVA_RED_MASK_RENDER_TARGET
 	lava_mask_inverse = TRUE
+	// The red mask is empty off the lava. This keeps the veins from showing there.
+	lava_second_mask_target = LAVA_AREA_RENDER_TARGET
 
 /// Bits of crust that come up where the lava is coolest and sink again
 /atom/movable/screen/plane_master/lava_crust

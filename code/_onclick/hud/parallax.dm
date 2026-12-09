@@ -235,6 +235,9 @@
 			var/mob/M = thing
 			if(M && M.client && M.hud_used && length(M.client.parallax_layers))
 				M.hud_used.update_parallax()
+			// Hot lava's big layer pictures follow the view too
+			if(M?.hud_used?.lava_effects_on)
+				M.hud_used.place_lava_layers()
 
 /atom/movable/screen/parallax_layer
 	icon = 'icons/effects/parallax.dmi'

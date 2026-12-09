@@ -260,10 +260,7 @@
 		mymob.client?.screen += PM
 	// Lava may already be on screen, and its layers need their masks before the watcher's next check
 	var/turf/here = get_turf(mymob)
-	if(!lava_effects_on && here && lava_effects_near(here))
-		set_lava_effects(TRUE)
-	if(!lava_effects_on)
-		remove_lava_planes()
+	set_lava_effects(!!(here && lava_effects_near(here)))
 
 /datum/hud/human/show_hud(version = 0, mob/viewmob)
 	. = ..()
