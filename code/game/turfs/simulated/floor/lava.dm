@@ -17,6 +17,8 @@
 #define LAVA_SHORE_LIGHT_POWER 1.25
 /// How near hot lava a player stands to see the heat at the edges of their screen, in tiles
 #define LAVA_HEAT_SCREEN_RANGE 2
+/// Number of hot lava tiles that near for the heat to show at full strength
+#define LAVA_HEAT_SCREEN_FULL 12
 /// Size of a map chunk in tiles, for checking if a player is near lava
 #define LAVA_EFFECT_CHUNK 16
 
@@ -587,20 +589,27 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 		var/near = !!(T && lava_effects_near(T))
 		if(near != hud.lava_effects_on)
 			hud.set_lava_effects(near)
-		// The heat at the screen's edges for the living standing right by hot lava
-		if(near && isliving(viewer) && lava_heat_near(get_turf(viewer)))
-			viewer.overlay_fullscreen("lava_heat", /atom/movable/screen/fullscreen/stretch/lava_heat, animated = 1 SECONDS)
+		// Living mobs right by hot lava get the heat at the edges of their screen. More lava makes it stronger.
+		var/lava_close = (near && isliving(viewer)) ? count_lava_close(get_turf(viewer)) : 0
+		if(lava_close)
+			var/fresh = !viewer.screens["lava_heat"]
+			var/atom/movable/screen/fullscreen/heat = viewer.overlay_fullscreen("lava_heat", /atom/movable/screen/fullscreen/stretch/lava_heat)
+			if(fresh)
+				heat.alpha = 0
+			var/strength = round(min(lava_close / LAVA_HEAT_SCREEN_FULL, 1) * 255)
+			if(heat.alpha != strength)
+				animate(heat, alpha = strength, time = 1 SECONDS)
 		else if(viewer.screens["lava_heat"])
 			viewer.clear_fullscreen("lava_heat", 1 SECONDS)
 
-/// Is there hot lava within LAVA_HEAT_SCREEN_RANGE tiles of `T`?
-/proc/lava_heat_near(turf/T)
+/// Returns how many hot lava tiles are within LAVA_HEAT_SCREEN_RANGE tiles of `T`
+/proc/count_lava_close(turf/T)
+	. = 0
 	if(!T)
-		return FALSE
+		return
 	for(var/turf/simulated/floor/lava/L in RANGE_TURFS(LAVA_HEAT_SCREEN_RANGE, T))
 		if(L.hot_looks)
-			return TRUE
-	return FALSE
+			.++
 
 /// Glaring orange edges on the screen of a player standing by hot lava
 /atom/movable/screen/fullscreen/stretch/lava_heat
@@ -651,4 +660,5 @@ GLOBAL_DATUM(lava_effects_watcher, /datum/lava_effects_watcher)
 #undef LAVA_SHORE_LIGHT_RANGE
 #undef LAVA_SHORE_LIGHT_POWER
 #undef LAVA_HEAT_SCREEN_RANGE
+#undef LAVA_HEAT_SCREEN_FULL
 #undef LAVA_EFFECT_CHUNK
