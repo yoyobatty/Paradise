@@ -100,7 +100,8 @@
 	log_world("Test runner: finalizing.")
 	var/time = world.timeofday
 
-	#ifdef LOCAL_GAME_TESTS
+	// CI reads this to draw the failed map tiles
+	#if defined(LOCAL_GAME_TESTS) || defined(CIBUILDING)
 	emit_failures = TRUE
 	#endif
 
