@@ -13,6 +13,12 @@
 	color = "#404040"
 	buckle_lying = TRUE
 	var/icon_temperature = T20C //stop small changes in temperature causing icon refresh
+	/// Our pipe air, last time it had no heat to swap with space or the wall we're in
+	var/datum/gas_mixture/idle_air
+	/// idle_air's version then
+	var/idle_version
+	/// The turf's temperature then
+	var/idle_turf_temperature
 	resistance_flags = LAVA_PROOF | FIRE_PROOF
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/examine(mob/user)
@@ -27,14 +33,23 @@
 
 	var/turf/T = get_turf(src)
 	// Space is always the same temperature, so there's no need to read its air from MILLA
-	if(T.blocks_air || isspaceturf(T))
+	var/constant_turf = T.blocks_air || isspaceturf(T)
+	if(constant_turf)
 		environment_temperature = T.temperature
+		// Same air and same turf temperature as last time we had nothing to do
+		if(pipe_air == idle_air && pipe_air.version == idle_version && environment_temperature == idle_turf_temperature && !has_buckled_mobs())
+			return
 	else
 		var/datum/gas_mixture/environment = T.get_readonly_air()
 		environment_temperature = environment.temperature()
 
+	idle_air = null
 	if(abs(environment_temperature-pipe_air.temperature()) > minimum_temperature_difference)
 		parent.temperature_interact(T, volume, thermal_conductivity)
+	else if(constant_turf)
+		idle_air = pipe_air
+		idle_version = pipe_air.version
+		idle_turf_temperature = environment_temperature
 
 	//Heat causes pipe to glow
 	if(pipe_air.temperature() && (icon_temperature > 500 || pipe_air.temperature() > 500)) //glow starts at 500K

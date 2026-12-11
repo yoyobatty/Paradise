@@ -84,6 +84,8 @@ GLOBAL_DATUM_INIT(canister_icon_container, /datum/canister_icons, new())
 	var/datum/gas_mixture/idle_air
 	/// idle_air's version then. Until it changes there's nothing to do
 	var/idle_version
+	/// Were we on a connector when our air last sat there?
+	var/idle_connected = FALSE
 
 /obj/machinery/atmospherics/portable/canister/Initialize(mapload)
 	. = ..()
@@ -220,7 +222,7 @@ GLOBAL_DATUM_INIT(canister_icon_container, /datum/canister_icons, new())
 
 /obj/machinery/atmospherics/portable/canister/process_atmos()
 	// Nothing's touched our air since it last sat there
-	if(idle_air == air_contents && idle_version == air_contents.version && !valve_open && !connected_port)
+	if(idle_air == air_contents && idle_version == air_contents.version && !valve_open && idle_connected == !!connected_port)
 		return
 	idle_air = null
 	atmos_napping = FALSE
@@ -242,7 +244,13 @@ GLOBAL_DATUM_INIT(canister_icon_container, /datum/canister_icons, new())
 	if(!reacted && !valve_open && !connected_port && air_contents.temperature() <= HYDROGEN_MIN_IGNITE_TEMP)
 		idle_air = air_contents
 		idle_version = air_contents.version
+		idle_connected = FALSE
 		atmos_napping = TRUE
+	// On a connector the pipes do our reactions. We only need to look again once they change our air
+	else if(connected_port && !valve_open)
+		idle_air = air_contents
+		idle_version = air_contents.version
+		idle_connected = TRUE
 
 /datum/milla_safe/canister_release
 
