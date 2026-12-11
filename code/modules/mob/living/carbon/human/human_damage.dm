@@ -245,7 +245,7 @@
 	if(!length(parts))
 		return
 	var/obj/item/organ/external/picked = pick(parts)
-	if(picked.heal_damage(brute,burn, updating_health))
+	if(picked.heal_damage(brute, burn, updating_health = updating_health))
 		UpdateDamageIcon()
 
 //Damages ONE external organ, organ gets randomly selected from damagable ones.
