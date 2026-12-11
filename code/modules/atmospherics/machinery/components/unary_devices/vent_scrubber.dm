@@ -44,6 +44,8 @@
 	var/milla_takes = 0
 	/// How much of what's on the turf we last told MILLA to take each tick
 	var/milla_share = 0
+	/// Moles we've put in our pipe since we last asked it to even out
+	var/unshared_moles = 0
 
 	var/welded = FALSE
 

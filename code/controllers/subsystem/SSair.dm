@@ -787,9 +787,16 @@ SUBSYSTEM_DEF(air)
 			continue
 		if(!taken.take_milla_gases(scrubbed, i))
 			continue
+		var/moles = taken.total_moles()
 		scrubber.air_contents.merge(taken)
-		if(!QDELETED(scrubber.parent))
-			scrubber.parent.update = 1
+		if(QDELETED(scrubber.parent))
+			continue
+		scrubber.unshared_moles += moles
+		// A trickle of gas waits until there's enough for the pipe to bother evening out (0.1 moles or 1 degree)
+		if(scrubber.unshared_moles < 0.1 && abs(scrubber.air_contents.temperature() - scrubber.parent.air.temperature()) < 1)
+			continue
+		scrubber.unshared_moles = 0
+		scrubber.parent.update = 1
 
 /// MILLA's worked out a tick. This makes it the current one, and MILLA tells us which of the tiles it was watching for us changed in it.
 /// Nothing gets to read the air between the two.
