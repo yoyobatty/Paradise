@@ -785,15 +785,16 @@ SUBSYSTEM_DEF(air)
 		var/obj/machinery/atmospherics/unary/vent_scrubber/scrubber = id <= length(milla_scrubbers) ? milla_scrubbers[id] : null
 		if(QDELETED(scrubber))
 			continue
-		if(!taken.take_milla_gases(scrubbed, i))
+		var/moles = taken.take_milla_gases(scrubbed, i)
+		if(!moles)
 			continue
-		var/moles = taken.total_moles()
 		scrubber.air_contents.merge(taken)
 		if(QDELETED(scrubber.parent))
 			continue
-		scrubber.unshared_moles += moles
 		// A trickle of gas waits until there's enough for the pipe to bother evening out (0.1 moles or 1 degree)
-		if(scrubber.unshared_moles < 0.1 && abs(scrubber.air_contents.temperature() - scrubber.parent.air.temperature()) < 1)
+		moles += scrubber.unshared_moles
+		if(moles < 0.1 && scrubber.air_contents.within_a_degree_of(scrubber.parent.air))
+			scrubber.unshared_moles = moles
 			continue
 		scrubber.unshared_moles = 0
 		scrubber.parent.update = 1

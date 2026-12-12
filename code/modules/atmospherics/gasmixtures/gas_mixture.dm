@@ -258,7 +258,7 @@ What are the archived variables for?
 	return TRUE
 
 /// Becomes the gas MILLA handed us in a list: eight gases in MILLA's order starting after offset, then the heat they carry.
-/// Returns FALSE if there's nothing there to hold any heat.
+/// Returns how many moles that is, or 0 if there's nothing there to hold any heat.
 /datum/gas_mixture/proc/take_milla_gases(list/milla, offset)
 	private_oxygen = milla[offset + 1]
 	private_carbon_dioxide = milla[offset + 2]
@@ -270,10 +270,14 @@ What are the archived variables for?
 	private_water_vapor = milla[offset + 8]
 	var/capacity = heat_capacity()
 	if(capacity <= 0)
-		return FALSE
+		return 0
 	private_temperature = milla[offset + 9] / capacity
 	set_dirty()
-	return TRUE
+	return private_oxygen + private_carbon_dioxide + private_nitrogen + private_toxins + private_sleeping_agent + private_agent_b + private_hydrogen + private_water_vapor
+
+/// Returns TRUE if we're less than a degree off another gas mixture's temperature.
+/datum/gas_mixture/proc/within_a_degree_of(datum/gas_mixture/other)
+	return abs(private_temperature - other.private_temperature) < 1
 
 	/// Only removes the gas if we have more than the amount
 /datum/gas_mixture/proc/boolean_remove(amount)
