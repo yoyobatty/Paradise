@@ -113,6 +113,8 @@
 	return ..()
 
 /datum/action/cooldown/Grant(mob/granted_to)
+	if(granted_to && owner == granted_to)
+		return
 	. = ..()
 	if(!owner)
 		return
