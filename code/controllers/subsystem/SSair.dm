@@ -779,17 +779,27 @@ SUBSYSTEM_DEF(air)
 	var/list/scrubbed = milla_collect_scrubbed()
 	if(!length(scrubbed))
 		return
-	var/datum/gas_mixture/taken = new()
+	var/list/obj/machinery/atmospherics/unary/vent_scrubber/scrubbers = milla_scrubbers
+	var/scrubber_count = length(scrubbers)
 	for(var/i in 1 to length(scrubbed) step 10)
 		var/id = scrubbed[i]
-		var/obj/machinery/atmospherics/unary/vent_scrubber/scrubber = id <= length(milla_scrubbers) ? milla_scrubbers[id] : null
+		var/obj/machinery/atmospherics/unary/vent_scrubber/scrubber = id <= scrubber_count ? scrubbers[id] : null
 		if(QDELETED(scrubber))
 			continue
-		if(!taken.take_milla_gases(scrubbed, i))
+		var/datum/pipeline/parent = scrubber.parent
+		var/moles = scrubber.air_contents.merge_milla_gases(scrubbed, i, (parent && !parent.update) ? parent.air : null)
+		if(!moles || QDELETED(parent))
 			continue
-		scrubber.air_contents.merge(taken)
-		if(!QDELETED(scrubber.parent))
-			scrubber.parent.update = 1
+		if(parent.update)
+			scrubber.unshared_moles = 0
+			continue
+		// share_many_airs() ignores diffs under 0.1 moles (or 1 K, checked above), so accumulate until then
+		moles += scrubber.unshared_moles
+		if(moles < 0.1)
+			scrubber.unshared_moles = moles
+			continue
+		scrubber.unshared_moles = 0
+		parent.update = 1
 
 /// MILLA's worked out a tick. This makes it the current one, and MILLA tells us which of the tiles it was watching for us changed in it.
 /// Nothing gets to read the air between the two.

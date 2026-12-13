@@ -44,6 +44,8 @@
 	var/milla_takes = 0
 	/// How much of what's on the turf we last told MILLA to take each tick
 	var/milla_share = 0
+	/// Scrubbed moles added since we last flagged the parent pipenet to update
+	var/unshared_moles = 0
 
 	var/welded = FALSE
 

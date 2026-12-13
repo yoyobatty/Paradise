@@ -13,33 +13,89 @@
 	color = "#404040"
 	buckle_lying = TRUE
 	var/icon_temperature = T20C //stop small changes in temperature causing icon refresh
+	/// Cached pipe air from the last idle tick (no heat transfer needed)
+	var/datum/gas_mixture/idle_air
+	/// Version of idle_air when cached
+	var/idle_version
+	/// Cached turf temperature when idle on a space or air-blocking turf
+	var/idle_turf_temperature
+	/// Cached turf bound_air when idle on an open simulated turf
+	var/datum/gas_mixture/bound_to_turf/idle_env
+	/// Version of idle_env when cached
+	var/idle_env_version
+	/// TRUE if we went idle because the pipe is empty and below glow temp
+	var/idle_empty = FALSE
 	resistance_flags = LAVA_PROOF | FIRE_PROOF
+
+/obj/machinery/atmospherics/pipe/simple/heat_exchanging/Destroy()
+	idle_air = null
+	idle_env = null
+	return ..()
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/examine(mob/user)
 	. = ..()
 	. += SPAN_NOTICE("This radiates heat from the pipe's gas to space, cooling it down.")
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/process_atmos()
-	var/environment_temperature = 0
-	var/datum/gas_mixture/pipe_air = return_obj_air()
+	var/datum/gas_mixture/pipe_air = parent?.air
 	if(!pipe_air)
 		return
 
-	var/turf/T = get_turf(src)
-	// Space is always the same temperature, so there's no need to read its air from MILLA
-	if(T.blocks_air || isspaceturf(T))
-		environment_temperature = T.temperature
-	else
-		var/datum/gas_mixture/environment = T.get_readonly_air()
-		environment_temperature = environment.temperature()
+	var/turf/T = loc
+	if(!isturf(T))
+		return
 
-	if(abs(environment_temperature-pipe_air.temperature()) > minimum_temperature_difference)
-		parent.temperature_interact(T, volume, thermal_conductivity)
+	var/constant_turf = T.blocks_air || isspaceturf(T)
+	if(pipe_air == idle_air && pipe_air.version == idle_version && !length(buckled_mobs))
+		if(idle_empty)
+			return
+		if(constant_turf)
+			if(!isnull(idle_turf_temperature) && T.temperature == idle_turf_temperature)
+				return
+		else if(idle_env)
+			if(T.bound_air == idle_env && idle_env.good_until >= SSair.milla_frame && idle_env.version == idle_env_version)
+				return
+
+	idle_air = null
+	idle_env = null
+	idle_empty = FALSE
+	idle_turf_temperature = null
+
+	var/pipe_temp = pipe_air.temperature()
+	var/cool = !(pipe_temp && (icon_temperature > 500 || pipe_temp > 500))
+	if(pipe_air.heat_capacity() <= 0)
+		// Empty pipes have no heat to exchange regardless of turf temp
+		if(cool)
+			idle_air = pipe_air
+			idle_version = pipe_air.version
+			idle_empty = TRUE
+	else
+		var/environment_temperature
+		// Space and air-blocking turfs have a fixed temperature, no need to read from MILLA
+		if(constant_turf)
+			environment_temperature = T.temperature
+		else
+			var/datum/gas_mixture/environment = T.get_readonly_air()
+			environment_temperature = environment.temperature()
+
+		if(abs(environment_temperature - pipe_temp) > minimum_temperature_difference)
+			parent.temperature_interact(T, volume, thermal_conductivity)
+			pipe_temp = pipe_air.temperature()
+			cool = !(pipe_temp && (icon_temperature > 500 || pipe_temp > 500))
+		else if(constant_turf)
+			idle_air = pipe_air
+			idle_version = pipe_air.version
+			idle_turf_temperature = environment_temperature
+		else if(T.bound_air && T.bound_air.good_until >= SSair.milla_frame)
+			idle_air = pipe_air
+			idle_version = pipe_air.version
+			idle_env = T.bound_air
+			idle_env_version = idle_env.version
 
 	//Heat causes pipe to glow
-	if(pipe_air.temperature() && (icon_temperature > 500 || pipe_air.temperature() > 500)) //glow starts at 500K
-		if(abs(pipe_air.temperature() - icon_temperature) > 50)
-			icon_temperature = pipe_air.temperature()
+	if(!cool) //glow starts at 500K
+		if(abs(pipe_temp - icon_temperature) > 50)
+			icon_temperature = pipe_temp
 
 			var/h_r = heat2color_r(icon_temperature)
 			var/h_g = heat2color_g(icon_temperature)
@@ -54,12 +110,12 @@
 			animate(src, color = rgb(h_r, h_g, h_b), time = 5, easing = SINE_EASING)
 
 	//burn any mobs buckled based on temperature
-	if(has_buckled_mobs())
+	if(length(buckled_mobs))
 		var/heat_limit = 1000
-		if(pipe_air.temperature() > heat_limit + 1)
+		if(pipe_temp > heat_limit + 1)
 			for(var/m in buckled_mobs)
 				var/mob/living/buckled_mob = m
-				buckled_mob.apply_damage(4 * log(pipe_air.temperature() - heat_limit), BURN, "chest")
+				buckled_mob.apply_damage(4 * log(pipe_temp - heat_limit), BURN, "chest")
 
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/New()
