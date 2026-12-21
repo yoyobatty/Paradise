@@ -37,11 +37,11 @@
 	if(node1)
 		node1.disconnect(src)
 		node1 = null
-		nullifyPipenet(parent1)
+	leave_pipenet(parent1)
 	if(node2)
 		node2.disconnect(src)
 		node2 = null
-		nullifyPipenet(parent2)
+	leave_pipenet(parent2)
 	return ..()
 
 /obj/machinery/atmospherics/binary/atmos_init()

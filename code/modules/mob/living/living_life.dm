@@ -68,6 +68,9 @@
 
 	handle_fire()
 
+	if(QDELETED(src)) // some mobs qdel themselves on death
+		return
+
 	update_gravity(mob_has_gravity())
 
 	if(pulling)

@@ -250,6 +250,11 @@ GLOBAL_LIST_EMPTY(station_turfs)
 		return FALSE
 	return TRUE
 
+// qdel'd stuff never calls Exited() on us
+/turf/handle_atom_del(atom/A)
+	rad_contents_cache = null
+	return ..()
+
 /turf/Exited(atom/movable/AM, direction)
 	rad_contents_cache = null
 	return ..()

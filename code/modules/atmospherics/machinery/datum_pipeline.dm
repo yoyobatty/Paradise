@@ -85,6 +85,10 @@
 									ghost_pipelines[item.ghost_pipeline] += item.volume
 								item.ghost_pipeline = null
 					else
+						// It had its own pipeline if it wasn't hooked up to anything, don't need that one anymore
+						var/datum/pipeline/old = P.returnPipenet(borderline)
+						if(old && old != src && !length(old.members))
+							P.leave_pipenet(old)
 						P.setPipenet(src, borderline)
 						addMachineryMember(P)
 

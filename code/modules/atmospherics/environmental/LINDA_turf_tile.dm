@@ -312,6 +312,12 @@
 	initialized = TRUE
 	return
 
+/obj/effect/wind/Destroy()
+	var/turf/simulated/T = loc
+	if(istype(T) && T.wind_effect == src)
+		T.wind_effect = null
+	return ..()
+
 #undef INDEX_NORTH
 #undef INDEX_EAST
 #undef INDEX_SOUTH

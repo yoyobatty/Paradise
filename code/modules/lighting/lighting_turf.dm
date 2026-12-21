@@ -54,7 +54,8 @@
 
 /// Proc to add movable sources of opacity on the turf and let it handle lighting code.
 /turf/proc/add_opacity_source(atom/movable/new_source)
-	LAZYADD(opacity_sources, new_source)
+	// Diagonal moves that get blocked halfway call this twice
+	LAZYOR(opacity_sources, new_source)
 	if(opacity)
 		return
 	recalculate_directional_opacity()

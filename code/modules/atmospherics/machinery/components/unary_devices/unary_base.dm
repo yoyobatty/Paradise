@@ -18,7 +18,7 @@
 	if(node)
 		node.disconnect(src)
 		node = null
-		nullifyPipenet(parent)
+	leave_pipenet(parent)
 	return ..()
 
 /obj/machinery/atmospherics/unary/atmos_init()

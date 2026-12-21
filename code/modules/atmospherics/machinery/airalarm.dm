@@ -254,6 +254,7 @@ GLOBAL_LIST_INIT(aalarm_modes, list(
 
 /obj/machinery/alarm/Destroy()
 	SStgui.close_uis(wires)
+	LAZYREMOVE(GLOB.firealarm_soundloop.output_atoms, src)
 	GLOB.air_alarms -= src
 	alarm_area.air_alarms -= src
 	GLOB.air_alarm_repository.update_cache(src)

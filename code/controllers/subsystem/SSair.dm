@@ -183,6 +183,7 @@ SUBSYSTEM_DEF(air)
 	setup_pipenets(SSmachines.get_by_type(/obj/machinery/atmospherics))
 	for(var/obj/machinery/atmospherics/A in machinery_to_construct)
 		A.initialize_atmos_network()
+	machinery_to_construct.Cut()
 
 	in_milla_safe_code = FALSE
 

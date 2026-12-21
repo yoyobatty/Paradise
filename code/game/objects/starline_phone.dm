@@ -61,6 +61,10 @@
 	if(!centcomm_phone) // we dont need to call CC phones
 		GLOB.landline_phones += src
 
+/obj/machinery/phone/Destroy()
+	GLOB.landline_phones -= src
+	return ..()
+
 /obj/machinery/phone/attack_hand(mob/user)
 	var/mob/living/carbon/crew
 	if(ishuman(user))

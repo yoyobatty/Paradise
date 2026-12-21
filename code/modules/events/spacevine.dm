@@ -627,6 +627,7 @@
 
 	for(var/obj/structure/spacevine/SV in growth_queue)
 		if(QDELETED(SV))
+			growth_queue -= SV
 			continue
 		i++
 		queue_end += SV
