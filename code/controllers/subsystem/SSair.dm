@@ -357,15 +357,19 @@ SUBSYSTEM_DEF(air)
 		src.currentrun = pipenets.Copy()
 	//cache for sanic speed (lists are references anyways)
 	var/list/currentrun = src.currentrun
-	while(length(currentrun))
-		var/datum/pipeline/thing = currentrun[length(currentrun)]
-		currentrun.len--
+	for(var/i in length(currentrun) to 1 step -1)
+		var/datum/pipeline/thing = currentrun[i]
 		if(thing)
+			// Nothing to equalize
+			if(!thing.update)
+				continue
 			thing.process()
 		else
 			pipenets.Remove(thing)
 		if(MC_TICK_CHECK)
+			currentrun.len = i - 1
 			return
+	currentrun.Cut()
 
 /datum/controller/subsystem/air/proc/process_atmos_machinery(resumed = 0)
 	var/seconds = wait * 0.1
@@ -795,17 +799,25 @@ SUBSYSTEM_DEF(air)
 	var/list/scrubbed = milla_collect_scrubbed()
 	if(!length(scrubbed))
 		return
-	var/datum/gas_mixture/taken = new()
 	for(var/i in 1 to length(scrubbed) step 10)
 		var/id = scrubbed[i]
 		var/obj/machinery/atmospherics/unary/vent_scrubber/scrubber = id <= length(milla_scrubbers) ? milla_scrubbers[id] : null
 		if(QDELETED(scrubber))
 			continue
-		if(!taken.take_milla_gases(scrubbed, i))
+		var/datum/gas_mixture/pipe_end = scrubber.air_contents
+		var/moles = pipe_end.merge_milla_gases(scrubbed, i)
+		if(!moles)
 			continue
-		scrubber.air_contents.merge(taken)
-		if(!QDELETED(scrubber.parent))
-			scrubber.parent.update = 1
+		var/datum/pipeline/line = scrubber.parent
+		if(QDELETED(line) || line.update)
+			continue
+		// Don't equalize until there's 0.1 moles or a 1 degree difference
+		moles += scrubber.unshared_moles
+		if(moles < 0.1 && pipe_end.within_a_degree_of(line.air))
+			scrubber.unshared_moles = moles
+			continue
+		scrubber.unshared_moles = 0
+		line.update = TRUE
 
 /// MILLA's worked out a tick. This makes it the current one, and MILLA tells us which of the tiles it was watching for us changed in it.
 /// Nothing gets to read the air between the two.

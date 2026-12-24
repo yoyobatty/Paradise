@@ -257,23 +257,41 @@ What are the archived variables for?
 	set_dirty()
 	return TRUE
 
-/// Becomes the gas MILLA handed us in a list: eight gases in MILLA's order starting after offset, then the heat they carry.
-/// Returns FALSE if there's nothing there to hold any heat.
-/datum/gas_mixture/proc/take_milla_gases(list/milla, offset)
-	private_oxygen = milla[offset + 1]
-	private_carbon_dioxide = milla[offset + 2]
-	private_nitrogen = milla[offset + 3]
-	private_toxins = milla[offset + 4]
-	private_sleeping_agent = milla[offset + 5]
-	private_agent_b = milla[offset + 6]
-	private_hydrogen = milla[offset + 7]
-	private_water_vapor = milla[offset + 8]
-	var/capacity = heat_capacity()
-	if(capacity <= 0)
-		return FALSE
-	private_temperature = milla[offset + 9] / capacity
+/// Merges in gas from a MILLA list: eight gases in MILLA's order starting after offset, then their thermal energy.
+/// Returns the moles merged, or 0 if the gas has no heat capacity.
+/datum/gas_mixture/proc/merge_milla_gases(list/milla, offset)
+	var/oxygen = milla[offset + 1]
+	var/carbon_dioxide = milla[offset + 2]
+	var/nitrogen = milla[offset + 3]
+	var/toxins = milla[offset + 4]
+	var/sleeping_agent = milla[offset + 5]
+	var/agent_b = milla[offset + 6]
+	var/hydrogen = milla[offset + 7]
+	var/water_vapor = milla[offset + 8]
+	var/giver_heat_capacity = HEAT_CAPACITY_CALCULATION(oxygen, carbon_dioxide, nitrogen, toxins, sleeping_agent, agent_b, hydrogen, water_vapor, 0)
+	if(giver_heat_capacity <= 0)
+		return 0
+	var/giver_temperature = milla[offset + 9] / giver_heat_capacity
+
+	if(abs(private_temperature - giver_temperature) > MINIMUM_TEMPERATURE_DELTA_TO_CONSIDER)
+		var/self_heat_capacity = HEAT_CAPACITY_CALCULATION(private_oxygen, private_carbon_dioxide, private_nitrogen, private_toxins, private_sleeping_agent, private_agent_b, private_hydrogen, private_water_vapor, innate_heat_capacity)
+		private_temperature = (giver_temperature * giver_heat_capacity + private_temperature * self_heat_capacity) / (giver_heat_capacity + self_heat_capacity)
+
+	private_oxygen += oxygen
+	private_carbon_dioxide += carbon_dioxide
+	private_nitrogen += nitrogen
+	private_toxins += toxins
+	private_sleeping_agent += sleeping_agent
+	private_agent_b += agent_b
+	private_hydrogen += hydrogen
+	private_water_vapor += water_vapor
+
 	set_dirty()
-	return TRUE
+	return oxygen + carbon_dioxide + nitrogen + toxins + sleeping_agent + agent_b + hydrogen + water_vapor
+
+/// Returns TRUE if the two mixtures are less than a degree apart.
+/datum/gas_mixture/proc/within_a_degree_of(datum/gas_mixture/other)
+	return abs(private_temperature - other.private_temperature) < 1
 
 	/// Only removes the gas if we have more than the amount
 /datum/gas_mixture/proc/boolean_remove(amount)
@@ -903,34 +921,56 @@ What are the archived variables for?
 	if(total_volume < 0 || isnan(total_volume) || !isnum(total_volume) || total_oxygen < 0 || isnan(total_oxygen) || !isnum(total_oxygen) || total_nitrogen < 0 || isnan(total_nitrogen) || !isnum(total_nitrogen) || total_toxins < 0 || isnan(total_toxins) || !isnum(total_toxins) || total_carbon_dioxide < 0 || isnan(total_carbon_dioxide) || !isnum(total_carbon_dioxide) || total_sleeping_agent < 0 || isnan(total_sleeping_agent) || !isnum(total_sleeping_agent) || total_agent_b < 0 || isnan(total_agent_b) || !isnum(total_agent_b) || total_hydrogen < 0 || isnan(total_hydrogen) || !isnum(total_hydrogen) || total_water_vapor < 0 || isnan(total_water_vapor) || !isnum(total_water_vapor))
 		CRASH("A pipenet with [length(mixtures)] connected airs is corrupt and cannot flow safely. Pipenet root is [root] at ([root.x], [root.y], [root.z]).")
 
+	// Shares are based on volume, so only recalculate them when the volume changes.
+	var/share_volume
+	var/share_oxygen = 0
+	var/share_nitrogen = 0
+	var/share_toxins = 0
+	var/share_carbon_dioxide = 0
+	var/share_sleeping_agent = 0
+	var/share_agent_b = 0
+	var/share_hydrogen = 0
+	var/share_water_vapor = 0
+
 	// If we don't have a significant temperature difference, check for a significant gas amount difference.
 	if(!must_share)
 		for(var/datum/gas_mixture/G as anything in mixtures)
 			if(QDELETED(G))
 				continue
 			var/volume = G.volume
-			if(abs(G.private_oxygen - total_oxygen * volume / total_volume) > 0.1)
+			if(volume != share_volume)
+				share_volume = volume
+				share_oxygen = total_oxygen * volume / total_volume
+				share_nitrogen = total_nitrogen * volume / total_volume
+				share_toxins = total_toxins * volume / total_volume
+				share_carbon_dioxide = total_carbon_dioxide * volume / total_volume
+				share_sleeping_agent = total_sleeping_agent * volume / total_volume
+				share_agent_b = total_agent_b * volume / total_volume
+				share_hydrogen = total_hydrogen * volume / total_volume
+				share_water_vapor = total_water_vapor * volume / total_volume
+			// Skip gases that aren't in the pipenet
+			if(total_oxygen && abs(G.private_oxygen - share_oxygen) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_nitrogen - total_nitrogen * volume / total_volume) > 0.1)
+			if(total_nitrogen && abs(G.private_nitrogen - share_nitrogen) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_toxins - total_toxins * volume / total_volume) > 0.1)
+			if(total_toxins && abs(G.private_toxins - share_toxins) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_carbon_dioxide - total_carbon_dioxide * volume / total_volume) > 0.1)
+			if(total_carbon_dioxide && abs(G.private_carbon_dioxide - share_carbon_dioxide) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_sleeping_agent - total_sleeping_agent * volume / total_volume) > 0.1)
+			if(total_sleeping_agent && abs(G.private_sleeping_agent - share_sleeping_agent) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_agent_b - total_agent_b * volume / total_volume) > 0.1)
+			if(total_agent_b && abs(G.private_agent_b - share_agent_b) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_hydrogen - total_hydrogen * volume / total_volume) > 0.1)
+			if(total_hydrogen && abs(G.private_hydrogen - share_hydrogen) > 0.1)
 				must_share = TRUE
 				break
-			if(abs(G.private_water_vapor - total_water_vapor * volume / total_volume) > 0.1)
+			if(total_water_vapor && abs(G.private_water_vapor - share_water_vapor) > 0.1)
 				must_share = TRUE
 				break
 
@@ -961,14 +1001,24 @@ What are the archived variables for?
 		if(QDELETED(G))
 			continue
 		var/volume = G.volume
-		G.private_oxygen = total_oxygen * volume / total_volume
-		G.private_nitrogen = total_nitrogen * volume / total_volume
-		G.private_toxins = total_toxins * volume / total_volume
-		G.private_carbon_dioxide = total_carbon_dioxide * volume / total_volume
-		G.private_sleeping_agent = total_sleeping_agent * volume / total_volume
-		G.private_agent_b = total_agent_b * volume / total_volume
-		G.private_hydrogen = total_hydrogen * volume / total_volume
-		G.private_water_vapor = total_water_vapor * volume / total_volume
+		if(volume != share_volume)
+			share_volume = volume
+			share_oxygen = total_oxygen * volume / total_volume
+			share_nitrogen = total_nitrogen * volume / total_volume
+			share_toxins = total_toxins * volume / total_volume
+			share_carbon_dioxide = total_carbon_dioxide * volume / total_volume
+			share_sleeping_agent = total_sleeping_agent * volume / total_volume
+			share_agent_b = total_agent_b * volume / total_volume
+			share_hydrogen = total_hydrogen * volume / total_volume
+			share_water_vapor = total_water_vapor * volume / total_volume
+		G.private_oxygen = share_oxygen
+		G.private_nitrogen = share_nitrogen
+		G.private_toxins = share_toxins
+		G.private_carbon_dioxide = share_carbon_dioxide
+		G.private_sleeping_agent = share_sleeping_agent
+		G.private_agent_b = share_agent_b
+		G.private_hydrogen = share_hydrogen
+		G.private_water_vapor = share_water_vapor
 
 		G.private_temperature = temperature
 		// In theory, we should G.set_dirty() here, but that's only useful for bound mixtures, and these can't be.

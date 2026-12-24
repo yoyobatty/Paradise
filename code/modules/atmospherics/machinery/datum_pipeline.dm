@@ -346,6 +346,8 @@
 			continue
 		GL += P.air
 		GL += P.other_airs
+		if(!length(P.reconcile_machinery))
+			continue
 
 		for(var/obj/machinery/atmospherics/binary/valve/V in P.reconcile_machinery)
 			if(QDELETED(V))
