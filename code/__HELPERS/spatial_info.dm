@@ -394,3 +394,34 @@
 
 	return abs(A.x - B.x) + abs(A.y - B.y) + abs(A.z - B.z)
 
+/**
+ * Returns the turfs in `range` of `center` that aren't in `other_range` of `other_center`.
+ * Cheaper than subtracting two RANGE_TURFS().
+ */
+/proc/range_turfs_outside(turf/center, range, turf/other_center, other_range)
+	if(center.z != other_center.z || max(abs(center.x - other_center.x), abs(center.y - other_center.y)) > range + other_range)
+		return RANGE_TURFS(range, center)
+
+	var/z = center.z
+	var/left = max(center.x - range, 1)
+	var/right = min(center.x + range, world.maxx)
+	var/bottom = max(center.y - range, 1)
+	var/top = min(center.y + range, world.maxy)
+	var/other_left = other_center.x - other_range
+	var/other_right = other_center.x + other_range
+	var/other_bottom = other_center.y - other_range
+	var/other_top = other_center.y + other_range
+
+	. = list()
+	// Above and below
+	if(bottom < other_bottom)
+		. += block(left, bottom, z, right, other_bottom - 1, z)
+		bottom = other_bottom
+	if(top > other_top)
+		. += block(left, other_top + 1, z, right, top, z)
+		top = other_top
+	// Left and right
+	if(left < other_left)
+		. += block(left, bottom, z, other_left - 1, top, z)
+	if(right > other_right)
+		. += block(other_right + 1, bottom, z, right, top, z)

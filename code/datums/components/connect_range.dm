@@ -8,8 +8,12 @@
 
 	/// An assoc list of signal -> procpath to register to the loc this object is on.
 	var/list/connections
-	/// The turfs currently connected to this component
-	var/list/turfs = list()
+	/// An assoc list of procpath -> list of signals, made from connections.
+	var/list/signals_by_proc
+	/// Center of the connected turfs, null if there are none
+	var/turf/connected_center
+	/// Range of the connected turfs
+	var/connected_range
 	/**
 	 * The atom the component is tracking. The component will delete itself if the tracked is deleted.
 	 * Signals will also be updated whenever it moves (if it's a movable).
@@ -25,6 +29,9 @@
 	if(!isatom(tracked) || isarea(tracked) || range < 0)
 		return COMPONENT_INCOMPATIBLE
 	src.connections = connections
+	signals_by_proc = list()
+	for(var/signal in connections)
+		LAZYADD(signals_by_proc[connections[signal]], signal)
 	src.range = range
 	set_tracked(tracked)
 	src.works_in_containers = works_in_containers
@@ -43,7 +50,7 @@
 	if(src.range == range && src.works_in_containers == works_in_containers)
 		return
 	//Unregister the signals with the old settings.
-	unregister_signals(isturf(tracked) ? tracked : tracked.loc, turfs)
+	unregister_signals(isturf(tracked) ? tracked : tracked.loc, get_connected_turfs())
 	src.range = range
 	src.works_in_containers = works_in_containers
 	//Re-register the signals with the new settings.
@@ -51,7 +58,7 @@
 
 /datum/component/connect_range/proc/set_tracked(atom/new_tracked)
 	if(tracked) //Unregister the signals from the old tracked and its surroundings
-		unregister_signals(isturf(tracked) ? tracked : tracked.loc, turfs)
+		unregister_signals(isturf(tracked) ? tracked : tracked.loc, get_connected_turfs())
 		UnregisterSignal(tracked, list(
 			COMSIG_MOVABLE_MOVED,
 			COMSIG_PARENT_QDELETING,
@@ -68,35 +75,43 @@
 	SIGNAL_HANDLER // COMSIG_PARENT_QDELETING
 	qdel(src)
 
+/// Returns the connected turfs
+/datum/component/connect_range/proc/get_connected_turfs()
+	return connected_center ? RANGE_TURFS(connected_range, connected_center) : list()
+
 /datum/component/connect_range/proc/update_signals(atom/target, atom/old_loc)
 	var/turf/current_turf = get_turf(target)
 	if(isnull(current_turf))
-		unregister_signals(old_loc, turfs)
-		turfs = list()
+		unregister_signals(old_loc, get_connected_turfs())
+		connected_center = null
 		return
 
 	var/loc_is_movable = ismovable(target.loc)
 	if(loc_is_movable)
 		if(!works_in_containers)
-			unregister_signals(old_loc, turfs)
-			turfs = list()
+			unregister_signals(old_loc, get_connected_turfs())
+			connected_center = null
 			return
 
 	//Only register/unregister turf signals if it's moved to a new turf.
 	if(current_turf == get_turf(old_loc))
 		unregister_signals(old_loc, null)
 		return
-	var/list/old_turfs = turfs
-	turfs = RANGE_TURFS(range, current_turf)
-	unregister_signals(old_loc, old_turfs - turfs)
+	var/turf/old_center = connected_center
+	var/old_range = connected_range
+	connected_center = current_turf
+	connected_range = range
+	unregister_signals(old_loc, old_center ? range_turfs_outside(old_center, old_range, current_turf, range) : null)
 	if(loc_is_movable)
 		//Keep track of possible movement of all movables the target is in.
 		for(var/atom/movable/container as anything in get_nested_locs(target))
 			RegisterSignal(container, COMSIG_MOVABLE_MOVED, PROC_REF(on_moved))
 
-	for(var/turf/target_turf as anything in turfs - old_turfs)
-		for(var/signal in connections)
-			parent.RegisterSignal(target_turf, signal, connections[signal])
+	var/list/new_turfs = old_center ? range_turfs_outside(current_turf, range, old_center, old_range) : RANGE_TURFS(range, current_turf)
+	for(var/proctype in signals_by_proc)
+		var/list/signals = signals_by_proc[proctype]
+		for(var/turf/target_turf as anything in new_turfs)
+			parent.RegisterSignal(target_turf, signals, proctype)
 
 /datum/component/connect_range/proc/unregister_signals(atom/location, list/remove_from)
 	//The location is null or is a container and the component shouldn't have register signals on it
@@ -114,4 +129,6 @@
 
 /datum/component/connect_range/proc/on_moved(atom/movable/movable, atom/old_loc)
 	SIGNAL_HANDLER // COMSIG_MOVABLE_MOVED
+	if(QDELETED(src)) // Deleted earlier in the same move
+		return
 	update_signals(movable, old_loc)

@@ -28,6 +28,14 @@
 	cleanup_field()
 	return ..()
 
+/datum/proximity_monitor/advanced/get_loc_connections()
+	var/static/list/advanced_loc_connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
+		COMSIG_ATOM_EXITED = PROC_REF(on_uncrossed),
+		COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON = PROC_REF(on_initialized),
+	)
+	return advanced_loc_connections
+
 /datum/proximity_monitor/advanced/proc/cleanup_field()
 	for(var/turf/turf as anything in edge_turfs)
 		cleanup_edge_turf(turf)
@@ -101,7 +109,8 @@
 			return
 	recalculate_field(full_recalc = FALSE)
 
-/datum/proximity_monitor/advanced/on_uncrossed(turf/source, atom/movable/gone, direction)
+/datum/proximity_monitor/advanced/proc/on_uncrossed(turf/source, atom/movable/gone, direction)
+	SIGNAL_HANDLER // COMSIG_ATOM_EXITED
 	if(get_dist(source, host) == current_range)
 		field_edge_uncrossed(gone, source, get_turf(gone))
 	else

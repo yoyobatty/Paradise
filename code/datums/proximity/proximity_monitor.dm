@@ -7,12 +7,6 @@
 	var/current_range
 	///If we don't check turfs in range if the host's loc isn't a turf
 	var/ignore_if_not_on_turf
-	///The signals of the connect range component, needed to monitor the turfs in range.
-	var/static/list/loc_connections = list(
-		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
-		COMSIG_ATOM_EXITED = PROC_REF(on_uncrossed),
-		COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON = PROC_REF(on_initialized),
-	)
 
 /datum/proximity_monitor/New(atom/_host, range = 1, _ignore_if_not_on_turf = TRUE)
 	ignore_if_not_on_turf = _ignore_if_not_on_turf
@@ -40,6 +34,15 @@
 	RegisterSignal(host, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(on_z_change))
 	set_range(current_range, TRUE)
 
+///The signals of the connect range component, needed to monitor the turfs in range.
+///Has to return a static list.
+/datum/proximity_monitor/proc/get_loc_connections()
+	var/static/list/loc_connections = list(
+		COMSIG_ATOM_ENTERED = PROC_REF(on_entered),
+		COMSIG_ATOM_AFTER_SUCCESSFUL_INITIALIZED_ON = PROC_REF(on_initialized),
+	)
+	return loc_connections
+
 /datum/proximity_monitor/proc/on_host_or_receiver_del(datum/source)
 	SIGNAL_HANDLER // COMSIG_PARENT_QDELETING
 	qdel(src)
@@ -56,7 +59,7 @@
 	current_range = range
 
 	//If the connect_range component exists already, this will just update its range. No errors or duplicates.
-	AddComponent(/datum/component/connect_range, host, loc_connections, range, !ignore_if_not_on_turf)
+	AddComponent(/datum/component/connect_range, host, get_loc_connections(), range, !ignore_if_not_on_turf)
 
 /datum/proximity_monitor/proc/on_moved(atom/movable/source, atom/old_loc)
 	SIGNAL_HANDLER // COMSIG_MOVABLE_MOVED
@@ -72,11 +75,7 @@
 		return
 	ignore_if_not_on_turf = does_ignore
 	//Update the ignore_if_not_on_turf
-	AddComponent(/datum/component/connect_range, host, loc_connections, current_range, ignore_if_not_on_turf)
-
-/datum/proximity_monitor/proc/on_uncrossed(atom/source, atom/movable/exited)
-	SIGNAL_HANDLER // COMSIG_ATOM_EXITED
-	return //Used by the advanced subtype for effect fields.
+	AddComponent(/datum/component/connect_range, host, get_loc_connections(), current_range, ignore_if_not_on_turf)
 
 /datum/proximity_monitor/proc/on_entered(atom/source, atom/movable/arrived, turf/old_loc)
 	SIGNAL_HANDLER // COMSIG_ATOM_ENTERED
