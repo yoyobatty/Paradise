@@ -13,6 +13,12 @@
 	color = "#404040"
 	buckle_lying = TRUE
 	var/icon_temperature = T20C //stop small changes in temperature causing icon refresh
+	/// Pipe air from the last process, used to skip processing if it hasn't changed
+	var/datum/gas_mixture/idle_air
+	/// Version of idle_air at the time
+	var/idle_version
+	/// Temperature of idle_air at the time
+	var/idle_temperature
 	resistance_flags = LAVA_PROOF | FIRE_PROOF
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/examine(mob/user)
@@ -21,7 +27,7 @@
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/process_atmos()
 	var/environment_temperature = 0
-	var/datum/gas_mixture/pipe_air = return_obj_air()
+	var/datum/gas_mixture/pipe_air = parent?.air
 	if(!pipe_air)
 		return
 
@@ -33,13 +39,19 @@
 		var/datum/gas_mixture/environment = T.get_readonly_air()
 		environment_temperature = environment.temperature()
 
-	if(abs(environment_temperature-pipe_air.temperature()) > minimum_temperature_difference)
+	// Air hasn't changed and the turf is still too close in temperature to exchange heat
+	if(pipe_air == idle_air && pipe_air.version == idle_version && abs(environment_temperature - idle_temperature) <= minimum_temperature_difference)
+		return
+
+	var/pipe_temperature = pipe_air.temperature()
+	if(abs(environment_temperature - pipe_temperature) > minimum_temperature_difference)
 		parent.temperature_interact(T, volume, thermal_conductivity)
+		pipe_temperature = pipe_air.temperature()
 
 	//Heat causes pipe to glow
-	if(pipe_air.temperature() && (icon_temperature > 500 || pipe_air.temperature() > 500)) //glow starts at 500K
-		if(abs(pipe_air.temperature() - icon_temperature) > 50)
-			icon_temperature = pipe_air.temperature()
+	if(pipe_temperature && (icon_temperature > 500 || pipe_temperature > 500)) //glow starts at 500K
+		if(abs(pipe_temperature - icon_temperature) > 50)
+			icon_temperature = pipe_temperature
 
 			var/h_r = heat2color_r(icon_temperature)
 			var/h_g = heat2color_g(icon_temperature)
@@ -54,12 +66,18 @@
 			animate(src, color = rgb(h_r, h_g, h_b), time = 5, easing = SINE_EASING)
 
 	//burn any mobs buckled based on temperature
-	if(has_buckled_mobs())
-		var/heat_limit = 1000
-		if(pipe_air.temperature() > heat_limit + 1)
+	var/heat_limit = 1000
+	if(pipe_temperature > heat_limit + 1)
+		idle_air = null
+		if(has_buckled_mobs())
 			for(var/m in buckled_mobs)
 				var/mob/living/buckled_mob = m
-				buckled_mob.apply_damage(4 * log(pipe_air.temperature() - heat_limit), BURN, "chest")
+				buckled_mob.apply_damage(4 * log(pipe_temperature - heat_limit), BURN, "chest")
+		return
+
+	idle_air = pipe_air
+	idle_version = pipe_air.version
+	idle_temperature = pipe_temperature
 
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/New()

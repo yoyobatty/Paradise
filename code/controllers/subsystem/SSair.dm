@@ -375,20 +375,22 @@ SUBSYSTEM_DEF(air)
 	var/list/currentrun = src.currentrun
 	var/list/supermatters = list()
 	var/cycle = milla_tick
-	while(length(currentrun))
-		var/obj/machinery/atmospherics/M = currentrun[length(currentrun)]
-		currentrun.len--
+	for(var/i in length(currentrun) to 1 step -1)
+		var/obj/machinery/atmospherics/M = currentrun[i]
 		// Machines with nothing to do take turns, a quarter of them each cycle
-		if(((cycle + length(currentrun)) & 3) && M?.atmos_napping)
+		if(((cycle + i - 1) & 3) && M?.atmos_napping)
 			continue
 		if(istype(M, /obj/machinery/atmospherics/supermatter_crystal))
 			supermatters += M
 		else if(isnull(M) || (M.process_atmos(seconds) == PROCESS_KILL))
 			atmos_machinery -= M
-		if(MC_TICK_CHECK)
+		// Only check every 4th machine, the check costs more than most machines do
+		if(!(i & 3) && MC_TICK_CHECK)
+			currentrun.len = i - 1
 			for(var/SM in supermatters)
 				currentrun += SM
 			return
+	currentrun.Cut()
 	while(length(supermatters))
 		var/obj/machinery/atmospherics/supermatter_crystal/SM = supermatters[length(supermatters)]
 		supermatters.len--
