@@ -145,22 +145,33 @@
 #define RUNLEVELS_DEFAULT (RUNLEVEL_SETUP | RUNLEVEL_GAME | RUNLEVEL_POSTGAME)
 
 // This do{} WHILE(FALSE) syntax may look stupid, but it speeds things up because BYOND memes
+// Every change to overlays makes a new appearance, so removing and adding together is done on a copy
 #define COMPILE_OVERLAYS(A)\
 	do { \
 		var/list/ad = A.add_overlays;\
 		var/list/rm = A.remove_overlays;\
 		var/list/po = A.priority_overlays;\
-		if(LAZYLEN(rm)){\
-			A.overlays -= rm;\
-			rm.Cut();\
+		if(LAZYLEN(rm) && LAZYLEN(ad)){\
+			var/list/ov = A.overlays.Copy();\
+			ov -= rm;\
+			ov |= ad;\
+			if(LAZYLEN(po)){\
+				ov |= po;\
+			}\
+			A.overlays = ov;\
+		} else {\
+			if(LAZYLEN(rm)){\
+				A.overlays -= rm;\
+			}\
+			if(LAZYLEN(ad)){\
+				A.overlays |= ad;\
+			}\
+			if(LAZYLEN(po)){\
+				A.overlays |= po;\
+			}\
 		}\
-		if(LAZYLEN(ad)){\
-			A.overlays |= ad;\
-			ad.Cut();\
-		}\
-		if(LAZYLEN(po)){\
-			A.overlays |= po;\
-		}\
+		A.remove_overlays = null;\
+		A.add_overlays = null;\
 		A.flags_2 &= ~OVERLAY_QUEUED_2;\
 } while(FALSE)
 

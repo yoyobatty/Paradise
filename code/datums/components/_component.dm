@@ -105,7 +105,7 @@
 				for(var/J in 1 to length(components_of_type))
 					var/datum/component/C = components_of_type[J]
 					if(C.type != our_type) //but not over other exact matches
-						components_of_type.Insert(J, I)
+						components_of_type.Insert(J, src)
 						inserted = TRUE
 						break
 				if(!inserted)
@@ -278,16 +278,21 @@
 	return COMPONENT_INCOMPATIBLE //Do not support transfer by default as you must properly support it
 
 /**
-  * Internal proc to create a list of our type and all parent types
+  * Internal proc to get a list of our type and all parent types
+  *
+  * The list is built once per type and shared, so callers must not change it
   */
 /datum/component/proc/_GetInverseTypeList(our_type = type)
-	//we can do this one simple trick
-	var/current_type = parent_type
-	. = list(our_type, current_type)
-	//and since most components are root level + 1, this won't even have to run
+	var/static/list/inverse_type_lists = list()
+	. = inverse_type_lists[our_type]
+	if(.)
+		return
+	var/current_type = our_type
+	. = list(our_type)
 	while(current_type != /datum/component)
 		current_type = type2parent(current_type)
 		. += current_type
+	inverse_type_lists[our_type] = .
 
 /**
   * Internal proc to handle most all of the signaling procedure
