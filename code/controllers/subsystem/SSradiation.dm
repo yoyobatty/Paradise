@@ -4,7 +4,7 @@
 #define RAD_WAVES_LOOKING 1
 /// Giving the things on those tiles their radiation
 #define RAD_WAVES_ACTING 2
-/// How many fires a tile's cached contents last before being looked up again
+/// How many fires the cached tile contents last
 #define RAD_CONTENTS_REFRESH_FIRES 5
 
 PROCESSING_SUBSYSTEM_DEF(radiation)
@@ -28,9 +28,9 @@ PROCESSING_SUBSYSTEM_DEF(radiation)
 	var/list/datum/radiation_wave/waves = list()
 	/// How many of those there are
 	var/wave_count = 0
-	/// Goes up every RAD_CONTENTS_REFRESH_FIRES wave steps, older cached contents get looked up again
-	var/rad_contents_epoch = 0
-	/// Wave steps worked out so far, for rad_contents_epoch
+	/// Turfs with a rad_contents_cache
+	var/list/turf/cached_turfs = list()
+	/// Fires since the cache was cleared
 	var/wave_fires = 0
 	/// Have we cleared out waves the Rust side had from before this world started?
 	var/waves_reset = FALSE
@@ -116,8 +116,11 @@ PROCESSING_SUBSYSTEM_DEF(radiation)
 	wave_occupied = new /list(length(answer) / 4)
 	wave_position = 0
 	wave_stage = RAD_WAVES_LOOKING
-	wave_fires++
-	rad_contents_epoch = round(wave_fires / RAD_CONTENTS_REFRESH_FIRES)
+	if(++wave_fires >= RAD_CONTENTS_REFRESH_FIRES)
+		wave_fires = 0
+		for(var/turf/place as anything in cached_turfs)
+			place.rad_contents_cache = null
+		cached_turfs = list()
 
 /// Moves every wave on a step, carrying on next fire if the tick runs out
 /datum/controller/subsystem/processing/radiation/proc/spread_waves()
@@ -126,17 +129,18 @@ PROCESSING_SUBSYSTEM_DEF(radiation)
 		var/list/contents = wave_contents
 		var/list/occupied = wave_occupied
 		var/ask_count = length(asks)
-		var/epoch = rad_contents_epoch
+		var/list/turfs = cached_turfs
 		while(wave_position < ask_count)
 			var/turf/place = locate(asks[wave_position + 1], asks[wave_position + 2], asks[wave_position + 3])
 			var/emission_type = asks[wave_position + 4]
 			wave_position += 4
-			// Slot 1 is when it was made, then one slot per emission type
+			// One slot per emission type
 			var/list/cache = place.rad_contents_cache
-			if(!cache || cache[1] != epoch)
-				cache = list(epoch, null, null, null)
+			if(!cache)
+				cache = list(null, null, null)
 				place.rad_contents_cache = cache
-			var/found = cache[emission_type + 1]
+				turfs += place
+			var/found = cache[emission_type]
 			if(isnull(found))
 				found = FALSE
 				if(length(place.contents))
@@ -155,7 +159,7 @@ PROCESSING_SUBSYSTEM_DEF(radiation)
 							insulation = place.rad_insulation_gamma
 					if(insulation < 1 || (place.status_traits && place.status_traits["absorb_rads"]))
 						found = place
-				cache[emission_type + 1] = found
+				cache[emission_type] = found
 			if(found)
 				contents[wave_position / 4] = found
 				occupied[wave_position / 4] = TRUE

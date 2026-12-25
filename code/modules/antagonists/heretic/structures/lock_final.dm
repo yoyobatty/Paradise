@@ -107,6 +107,7 @@
 /obj/structure/lock_tear/Destroy(force)
 	if(ascendee)
 		ascendee = null
+	GLOB.poi_list -= src
 	return ..()
 
 /obj/effect/temp_visual/destabilising_tear

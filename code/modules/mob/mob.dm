@@ -15,6 +15,10 @@
 	for(var/alert in alerts)
 		clear_alert(alert)
 	ghostize()
+	for(var/datum/atom_hud/hud as anything in GLOB.all_huds)
+		hud.hudusers -= src
+		if(src in hud.hudatoms)
+			hud.remove_from_hud(src)
 	QDEL_LIST_ASSOC_VAL(tkgrabbed_objects)
 	for(var/I in tkgrabbed_objects)
 		qdel(tkgrabbed_objects[I])

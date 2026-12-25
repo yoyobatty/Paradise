@@ -426,6 +426,7 @@
 
 /obj/effect/anomalous_particulate/Destroy()
 	GLOB.anomaly_smash_track.smashes -= src
+	remove_from_all_data_huds()
 	return ..()
 
 /obj/effect/anomalous_particulate/add_fingerprint(mob/living/M, ignoregloves)

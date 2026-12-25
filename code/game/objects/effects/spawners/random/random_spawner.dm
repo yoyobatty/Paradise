@@ -119,9 +119,9 @@
 
 /obj/effect/spawner/random/proc/arrange_spawned_loot(atom/movable/spawned_loot, atom/container, loot_spawned)
 	// If we make something that then makes something else and gets itself
-	// qdel'd, we'll have a null result here. This doesn't necessarily mean
+	// qdel'd, we'll have a null or deleted result here. This doesn't necessarily mean
 	// that nothing's been spawned, so it's not necessarily a failure.
-	if(!spawned_loot)
+	if(QDELETED(spawned_loot))
 		return
 
 	spawned_loot.setDir(dir)

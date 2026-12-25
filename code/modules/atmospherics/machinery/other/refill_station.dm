@@ -27,7 +27,6 @@
 
 /obj/machinery/atmospherics/refill_station/Initialize(mapload)
 	. = ..()
-	SSair.atmos_machinery += src
 	air_contents.volume = 1000
 	air_contents.set_temperature(T20C)
 
@@ -140,8 +139,8 @@
 
 	var/transfer_moles = 0
 	transfer_moles = pressure_delta * holding_environment.volume / (refill_station.air_contents.temperature() * R_IDEAL_GAS_EQUATION)
-	// Make it take some time. Max half a mole per cycle.
-	transfer_moles = min(transfer_moles, 0.5)
+	// Make it take some time. Max a mole per cycle.
+	transfer_moles = min(transfer_moles, 1)
 	// Actually transfer the gas
 	var/datum/gas_mixture/removed = refill_station.air_contents.remove(transfer_moles)
 	holding_environment.merge(removed)

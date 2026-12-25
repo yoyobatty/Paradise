@@ -187,6 +187,7 @@
 
 /obj/effect/heretic_influence/Destroy()
 	GLOB.reality_smash_track.smashes -= src
+	remove_from_all_data_huds()
 	return ..()
 
 /obj/effect/heretic_influence/add_fingerprint(mob/living/M, ignoregloves)

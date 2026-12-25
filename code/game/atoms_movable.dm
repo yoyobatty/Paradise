@@ -139,6 +139,8 @@
 	loc = null
 	if(pulledby)
 		pulledby.stop_pulling()
+	if(pulling)
+		stop_pulling()
 	if(move_packet)
 		if(!QDELETED(move_packet))
 			qdel(move_packet)

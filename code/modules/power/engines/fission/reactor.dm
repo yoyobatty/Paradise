@@ -357,6 +357,7 @@
 /obj/machinery/atmospherics/fission_reactor/Destroy()
 	investigate_log("was destroyed!", INVESTIGATE_REACTOR)
 	SSair.atmos_machinery -= src
+	GLOB.poi_list -= src
 	clear_reactor_network()
 	QDEL_NULL(soundloop)
 	QDEL_NULL(startloop)

@@ -248,7 +248,8 @@
 
 /obj/item/extinguisher/mini/nozzle/Destroy()
 	tank = null
-	reagents = null // Unset, this is the tanks reagents
+	if(reagents?.my_atom != src) // Don't delete the tank's reagents
+		reagents = null
 	return ..()
 
 /obj/item/extinguisher/mini/nozzle/Move()

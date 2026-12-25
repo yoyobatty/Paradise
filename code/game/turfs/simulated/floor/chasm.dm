@@ -236,15 +236,16 @@
 	for(var/i in 1 to 5)
 		//Make sure the item is still there after our sleep
 		if(!AM || QDELETED(AM))
+			falling_atoms -= AM
 			return
 		AM.pixel_y--
 		sleep(2)
 
+	falling_atoms -= AM
 	//Make sure the item is still there after our sleep
 	if(!AM || QDELETED(AM))
 		return
 
-	falling_atoms -= AM
 	if(isliving(AM))
 		AM.alpha = oldalpha
 		AM.color = oldcolor
@@ -255,7 +256,8 @@
 		if(fallen_mob.stat != DEAD)
 			fallen_mob.death()
 			fallen_mob.adjustBruteLoss(1000) //crunch from long fall, want it to be like legion in damage
-		fallen_mob.forceMove(storage)
+		if(!QDELETED(fallen_mob)) // Some mobs qdel on death
+			fallen_mob.forceMove(storage)
 		return
 
 	if(istype(AM, /obj/item/grenade/jaunter_grenade))

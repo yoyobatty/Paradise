@@ -45,6 +45,9 @@ RESTRICT_TYPE(/datum/job_selector)
 		var/mob/new_player/player = assigned_candidates[candidate]
 		if(player)
 			candidate.apply_to_player(player)
+	// Don't hold refs to the lobby mobs
+	candidates = list()
+	assigned_candidates = list()
 
 /datum/job_selector/proc/return_to_lobby(datum/job_candidate/candidate)
 	candidate.return_to_lobby()

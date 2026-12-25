@@ -131,6 +131,10 @@
 	. = ..()
 	crew_monitor = new(src)
 
+/obj/item/mod/module/monitor/Destroy()
+	QDEL_NULL(crew_monitor)
+	return ..()
+
 /obj/item/mod/module/monitor/on_use()
 	crew_monitor.ui_interact(mod.wearer)
 
