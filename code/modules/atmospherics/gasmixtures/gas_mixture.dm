@@ -257,23 +257,37 @@ What are the archived variables for?
 	set_dirty()
 	return TRUE
 
-/// Becomes the gas MILLA handed us in a list: eight gases in MILLA's order starting after offset, then the heat they carry.
-/// Returns FALSE if there's nothing there to hold any heat.
-/datum/gas_mixture/proc/take_milla_gases(list/milla, offset)
-	private_oxygen = milla[offset + 1]
-	private_carbon_dioxide = milla[offset + 2]
-	private_nitrogen = milla[offset + 3]
-	private_toxins = milla[offset + 4]
-	private_sleeping_agent = milla[offset + 5]
-	private_agent_b = milla[offset + 6]
-	private_hydrogen = milla[offset + 7]
-	private_water_vapor = milla[offset + 8]
-	var/capacity = heat_capacity()
-	if(capacity <= 0)
-		return FALSE
-	private_temperature = milla[offset + 9] / capacity
-	set_dirty()
-	return TRUE
+/// Adds the gas MILLA handed us in a list: eight gases in MILLA's order starting after offset, then the heat they carry.
+/// Returns how many moles that was, or INFINITY if we end up 1 K or more off compare_air.
+/datum/gas_mixture/proc/merge_milla_gases(list/milla, offset, datum/gas_mixture/compare_air)
+	var/o2 = milla[offset + 1]
+	var/co2 = milla[offset + 2]
+	var/n2 = milla[offset + 3]
+	var/tox = milla[offset + 4]
+	var/n2o = milla[offset + 5]
+	var/ab = milla[offset + 6]
+	var/h2 = milla[offset + 7]
+	var/h2o = milla[offset + 8]
+	var/giver_heat_capacity = HEAT_CAPACITY_CALCULATION(o2, co2, n2, tox, n2o, ab, h2, h2o, 0)
+	if(giver_heat_capacity <= 0)
+		return 0
+	var/giver_heat = milla[offset + 9]
+	if(abs(private_temperature * giver_heat_capacity - giver_heat) > MINIMUM_TEMPERATURE_DELTA_TO_CONSIDER * giver_heat_capacity)
+		var/self_heat_capacity = HEAT_CAPACITY_CALCULATION(private_oxygen, private_carbon_dioxide, private_nitrogen, private_toxins, private_sleeping_agent, private_agent_b, private_hydrogen, private_water_vapor, innate_heat_capacity)
+		private_temperature = (giver_heat + private_temperature * self_heat_capacity) / (giver_heat_capacity + self_heat_capacity)
+	private_oxygen += o2
+	private_carbon_dioxide += co2
+	private_nitrogen += n2
+	private_toxins += tox
+	private_sleeping_agent += n2o
+	private_agent_b += ab
+	private_hydrogen += h2
+	private_water_vapor += h2o
+	// All set_dirty() would do for pipe air
+	version++
+	if(compare_air && abs(private_temperature - compare_air.private_temperature) >= 1)
+		return INFINITY
+	return o2 + co2 + n2 + tox + n2o + ab + h2 + h2o
 
 	/// Only removes the gas if we have more than the amount
 /datum/gas_mixture/proc/boolean_remove(amount)
