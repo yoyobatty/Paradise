@@ -136,14 +136,14 @@
 
 /obj/machinery/atmospherics/unary/thermomachine/process_atmos()
 	if(!on)
-		return
+		return ATMOS_SLEEP
 
 	// Coolers don't heat.
 	if(air_contents.temperature() <= target_temperature && cooling)
-		return
+		return sleep_on_pipes(parent)
 	// Heaters don't cool.
 	if(air_contents.temperature() >= target_temperature && !cooling)
-		return
+		return sleep_on_pipes(parent)
 
 	var/air_heat_capacity = air_contents.heat_capacity()
 	var/combined_heat_capacity = heat_capacity + air_heat_capacity

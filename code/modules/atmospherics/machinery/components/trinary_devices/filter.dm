@@ -101,13 +101,17 @@
 
 /obj/machinery/atmospherics/trinary/filter/process_atmos()
 	if((stat & (NOPOWER|BROKEN)) || !on)
-		return FALSE
+		return ATMOS_SLEEP
 
 	var/output_starting_pressure = air3.return_pressure()
 
-	if(output_starting_pressure >= target_pressure || (filter_type != FILTER_NOTHING && air2.return_pressure() >= target_pressure))
+	if(output_starting_pressure >= target_pressure || (filter_type != FILTER_NOTHING && air2.return_pressure() >= target_pressure) || !air1.total_moles())
 		//No need to mix if target is already full!
-		return TRUE
+		if(!QDELETED(parent3))
+			LAZYOR(parent3.sleepers, src)
+		if(!QDELETED(parent2))
+			LAZYOR(parent2.sleepers, src)
+		return sleep_on_pipes(parent1)
 
 	//Calculate necessary moles to transfer using PV=nRT
 

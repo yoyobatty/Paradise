@@ -54,7 +54,7 @@
 
 /obj/machinery/atmospherics/binary/passive_gate/process_atmos()
 	if(!on)
-		return 0
+		return ATMOS_SLEEP
 
 	var/output_starting_pressure = air2.return_pressure()
 	var/input_starting_pressure = air1.return_pressure()

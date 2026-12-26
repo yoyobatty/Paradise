@@ -45,8 +45,11 @@
 		. += "pscrubber-connector"
 
 /obj/machinery/atmospherics/portable/scrubber/process_atmos()
-	..()
+	var/reacted = ..()
 	if(!on)
+		// Our air can't change on its own while we're off
+		if(!reacted && (connected_port || air_contents.temperature() <= HYDROGEN_MIN_IGNITE_TEMP))
+			return ATMOS_SLEEP
 		return
 	if(holding_tank)
 		scrub(holding_tank.air_contents)

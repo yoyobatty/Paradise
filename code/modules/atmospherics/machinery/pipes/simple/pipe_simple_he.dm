@@ -27,8 +27,15 @@
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/Destroy()
 	idle_air = null
+	var/turf/T = get_turf(src)
+	if(T?.bound_air)
+		LAZYREMOVE(T.bound_air.change_sleepers, src)
 	idle_env = null
 	return ..()
+
+/obj/machinery/atmospherics/pipe/simple/heat_exchanging/post_buckle_mob(mob/living/M)
+	. = ..()
+	wake_atmos()
 
 /obj/machinery/atmospherics/pipe/simple/heat_exchanging/examine(mob/user)
 	. = ..()
@@ -46,9 +53,13 @@
 	// Nothing's changed since last time
 	if(pipe_air == idle_air && pipe_air.version == idle_version && !length(buckled_mobs))
 		if(idle_empty)
-			return
+			return sleep_on_pipes(parent)
 		if(idle_env && T.bound_air == idle_env && idle_env.good_until >= SSair.milla_frame && idle_env.version == idle_env_version)
-			return
+			// MILLA only reports a change on tiles that had settled
+			if(idle_env.good_until != INFINITY)
+				return
+			LAZYOR(idle_env.change_sleepers, src)
+			return sleep_on_pipes(parent)
 
 	idle_air = null
 	idle_env = null

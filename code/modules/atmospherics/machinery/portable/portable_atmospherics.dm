@@ -16,6 +16,7 @@
 /obj/machinery/atmospherics/portable/Initialize(mapload)
 	. = ..()
 	SSair.atmos_machinery += src
+	SSair.awake_machinery += src
 
 	air_contents.volume = volume
 	air_contents.set_temperature(T20C)
@@ -34,6 +35,14 @@
 	if(port)
 		connect(port)
 
+/obj/machinery/atmospherics/portable/wake_atmos()
+	if(!atmos_sleeping || QDELETED(src))
+		return
+	// We're on SSair's list twice, see Initialize()
+	SSair.awake_machinery += src
+	connected_port?.wake_atmos()
+	return ..()
+
 /// Returns TRUE if our air reacted
 /obj/machinery/atmospherics/portable/process_atmos()
 	if(!connected_port) //only react when pipe_network will ont it do it for you
@@ -42,6 +51,7 @@
 
 /obj/machinery/atmospherics/portable/Destroy()
 	SSair.atmos_machinery -= src
+	SSair.awake_machinery -= src
 	disconnect()
 	QDEL_NULL(air_contents)
 	QDEL_NULL(holding_tank)
@@ -59,6 +69,8 @@
 	//Perform the connection
 	connected_port = new_port
 	connected_port.connected_device = src
+	connected_port.wake_atmos()
+	wake_atmos()
 	// To avoid a chicken-egg thing where pipes need to
 	// be initialized before the atmos cans are
 	if(!connected_port.parent)
@@ -77,8 +89,10 @@
 
 	anchored = FALSE
 
+	connected_port.parent?.forget_sleeper(src)
 	connected_port.connected_device = null
 	connected_port = null
+	wake_atmos()
 
 	update_icon()
 

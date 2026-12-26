@@ -57,7 +57,10 @@ GLOBAL_LIST_EMPTY(air_injectors)
 	injecting = FALSE
 
 	if(!on || stat & NOPOWER)
-		return 0
+		return ATMOS_SLEEP
+
+	if(!air_contents.total_moles())
+		return sleep_on_pipes(parent)
 
 	if(air_contents.temperature() > 0)
 		var/transfer_moles = (air_contents.return_pressure()) * volume_rate / (air_contents.temperature() * R_IDEAL_GAS_EQUATION)

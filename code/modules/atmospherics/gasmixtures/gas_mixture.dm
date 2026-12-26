@@ -1014,8 +1014,29 @@ What are the archived variables for?
 	var/datum/gas_mixture/readonly/readonly = null
 	/// Goes up when something besides a MILLA tick changes this, or its tripwire goes off. See set_tile_tripwire()
 	var/wakes = 0
+	/// Machines asleep until wakes goes up
+	var/list/trip_sleepers
+	/// Machines asleep until anything changes in this air
+	var/list/change_sleepers
+
+/// Wakes every machine that's asleep on this tile's air
+/datum/gas_mixture/bound_to_turf/proc/wake_sleepers()
+	var/list/waking = trip_sleepers
+	trip_sleepers = null
+	for(var/obj/machinery/atmospherics/sleeper as anything in waking)
+		sleeper.wake_atmos()
+	if(change_sleepers)
+		wake_change_sleepers()
+
+/// Wakes the machines that want to know about any change
+/datum/gas_mixture/bound_to_turf/proc/wake_change_sleepers()
+	var/list/waking = change_sleepers
+	change_sleepers = null
+	for(var/obj/machinery/atmospherics/sleeper as anything in waking)
+		sleeper.wake_atmos()
 
 /datum/gas_mixture/bound_to_turf/Destroy()
+	wake_sleepers()
 	bound_turf = null
 	return ..()
 
@@ -1023,6 +1044,8 @@ What are the archived variables for?
 	dirty = TRUE
 	version++
 	wakes++
+	if(trip_sleepers || change_sleepers)
+		wake_sleepers()
 
 	if(!isnull(readonly))
 		readonly.private_oxygen = private_oxygen

@@ -24,6 +24,7 @@ GLOBAL_LIST_EMPTY(gas_meters)
 	target = locate(/obj/machinery/atmospherics/pipe) in loc
 
 /obj/machinery/atmospherics/meter/Destroy()
+	target?.parent?.forget_sleeper(src)
 	target = null
 	shown_air = null
 	GLOB.gas_meters -= src
@@ -32,9 +33,7 @@ GLOBAL_LIST_EMPTY(gas_meters)
 /obj/machinery/atmospherics/meter/process_atmos()
 	var/datum/gas_mixture/environment = target?.return_obj_air()
 	if(environment && environment == shown_air && environment.version == shown_version && (stat & (BROKEN|NOPOWER)) == shown_stat)
-		atmos_napping = TRUE
-		return
-	atmos_napping = FALSE
+		return sleep_on_pipes(target.parent)
 	update_icon(UPDATE_ICON_STATE)
 	shown_air = environment
 	// No network hands back 0, not an air

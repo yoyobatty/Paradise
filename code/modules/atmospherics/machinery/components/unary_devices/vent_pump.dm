@@ -120,7 +120,7 @@
 
 /obj/machinery/atmospherics/unary/vent_pump/process_atmos()
 	if(stat & (NOPOWER|BROKEN))
-		return FALSE
+		return ATMOS_SLEEP
 	if(QDELETED(parent))
 		// We're orphaned!
 		return FALSE
@@ -130,10 +130,9 @@
 	if(!node)
 		on = FALSE
 	if(!on)
-		return FALSE
+		return ATMOS_SLEEP
 
 	if(welded)
-		atmos_napping = FALSE
 		if(air_contents.return_pressure() >= weld_burst_pressure && prob(5))	//the weld is on but the cover is welded shut, can it withstand the internal pressure?
 			visible_message(SPAN_DANGER("The welded cover of [src] bursts open!"))
 			for(var/mob/living/M in range(1))
@@ -146,9 +145,9 @@
 		// Room's still full, and our setting's the same
 		var/datum/gas_mixture/bound_to_turf/room_air = T.bound_air
 		if(room_air == idle_air && room_air.wakes == idle_wakes && idle_bound == external_pressure_bound)
-			return TRUE
+			LAZYOR(room_air.trip_sleepers, src)
+			return ATMOS_SLEEP
 
-	atmos_napping = FALSE
 	var/datum/gas_mixture/environment = T.get_readonly_air()
 	if(releasing) //internal -> external
 		var/pressure_delta = 10000
@@ -173,7 +172,8 @@
 			idle_air = T.bound_air
 			idle_wakes = idle_air.wakes
 			idle_bound = external_pressure_bound
-			atmos_napping = TRUE
+			LAZYOR(T.bound_air.trip_sleepers, src)
+			return ATMOS_SLEEP
 
 	else //external -> internal
 		var/datum/milla_safe/vent_pump_siphon/milla = new()
@@ -279,6 +279,9 @@
 	GLOB.all_vent_pumps -= src
 	if(initial_loc)
 		initial_loc.vents -= src
+	var/turf/T = get_turf(src)
+	if(T?.bound_air)
+		LAZYREMOVE(T.bound_air.trip_sleepers, src)
 	idle_air = null
 	return ..()
 

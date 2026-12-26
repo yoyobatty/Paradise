@@ -14,12 +14,15 @@
 	var/update = TRUE
 
 	var/list/crawlers = list()
+	/// Machines asleep until the gas in here changes
+	var/list/sleepers
 
 /datum/pipeline/New()
 	SSair.pipenets += src
 
 /datum/pipeline/Destroy()
 	SSair.pipenets -= src
+	wake_sleepers()
 	var/datum/gas_mixture/ghost = null
 	if(air && air.volume)
 		ghost = air
@@ -126,6 +129,8 @@
 		addMachineryMember(A)
 
 /datum/pipeline/proc/merge(datum/pipeline/E)
+	wake_sleepers()
+	E.wake_sleepers()
 	air.volume += E.air.volume
 	members.Add(E.members)
 	for(var/obj/machinery/atmospherics/pipe/S in E.members)
@@ -145,6 +150,7 @@
 /// Takes a pipe that's going away out of this pipenet, instead of throwing the whole pipenet away and building it again.
 /// Its share of the gas goes with it. Machines joined to it get pipenets of their own when it lets go of them.
 /datum/pipeline/proc/remove_pipe(obj/machinery/atmospherics/pipe/gone)
+	wake_sleepers()
 	members -= gone
 	gone.parent = null
 	if(air.volume > 0)
@@ -400,7 +406,22 @@
 	// Sharing moves every air on by one
 	if(!isnull(versions) && shared)
 		versions += length(GL)
+	if(shared)
+		for(var/datum/pipeline/P as anything in PL)
+			if(P?.sleepers)
+				P.wake_sleepers()
 	shared_versions = versions
+
+/// Wakes the machines waiting for our gas to change
+/datum/pipeline/proc/wake_sleepers()
+	var/list/waking = sleepers
+	sleepers = null
+	for(var/obj/machinery/atmospherics/sleeper as anything in waking)
+		sleeper.wake_atmos()
+
+/// Takes a machine that's leaving off our sleepers
+/datum/pipeline/proc/forget_sleeper(obj/machinery/atmospherics/sleeper)
+	LAZYREMOVE(sleepers, sleeper)
 
 /datum/pipeline/proc/add_ventcrawler(mob/living/crawler)
 	if(!(crawler in crawlers))

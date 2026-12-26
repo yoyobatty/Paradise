@@ -25,8 +25,8 @@ Pipelines + Other Objects -> Pipe network
 	var/can_be_undertile = FALSE
 	/// If the machine is currently operating or not.
 	var/on = FALSE
-	/// We've got nothing to do until something changes, so SSair only needs to look at us every fourth cycle
-	var/atmos_napping = FALSE
+	/// Are we off SSair's list until something wakes us up?
+	var/atmos_sleeping = FALSE
 	/// The amount of pressure the machine wants to operate at.
 	var/target_pressure = 0
 
@@ -57,6 +57,7 @@ Pipelines + Other Objects -> Pipe network
 /obj/machinery/atmospherics/Initialize(mapload)
 	. = ..()
 	SSair.atmos_machinery += src
+	SSair.awake_machinery += src
 
 
 	if(!pipe_color)
@@ -72,16 +73,41 @@ Pipelines + Other Objects -> Pipe network
 	SHOULD_NOT_SLEEP(TRUE)
 	return PROCESS_KILL
 
+/// Puts us back on SSair's list after we fell asleep
+/obj/machinery/atmospherics/proc/wake_atmos()
+	if(!atmos_sleeping || QDELETED(src))
+		return
+	atmos_sleeping = FALSE
+	SSair.awake_machinery += src
+
+/// Returned from process_atmos() to sleep until the gas in this pipenet changes
+/obj/machinery/atmospherics/proc/sleep_on_pipes(datum/pipeline/network)
+	if(QDELETED(network))
+		return
+	LAZYOR(network.sleepers, src)
+	return ATMOS_SLEEP
+
+/obj/machinery/atmospherics/power_change()
+	. = ..()
+	if(.)
+		wake_atmos()
+
+/obj/machinery/atmospherics/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	wake_atmos()
+	return ..()
+
 /obj/machinery/atmospherics/proc/atmos_init()
 	// Updates all pipe overlays and underlays
 	update_underlays()
 
 /obj/machinery/atmospherics/onShuttleMove(turf/oldT, turf/T1, rotation, mob/calling_mob)
 	. = ..()
+	wake_atmos()
 	update_underlays()
 
 /obj/machinery/atmospherics/Destroy()
 	SSair.atmos_machinery -= src
+	SSair.awake_machinery -= src
 	for(var/mob/living/L in src) //ventcrawling is serious business
 		L.remove_ventcrawl()
 		L.forceMove(get_turf(src))
@@ -90,6 +116,8 @@ Pipelines + Other Objects -> Pipe network
 
 // Icons/overlays/underlays
 /obj/machinery/atmospherics/update_icon(updates=ALL)
+	// Turning us on or changing our settings ends up here
+	wake_atmos()
 	if(check_icon_cache())
 		..(ALL)
 	else
@@ -186,6 +214,7 @@ Pipelines + Other Objects -> Pipe network
 
 /obj/machinery/atmospherics/proc/nullifyPipenet(datum/pipeline/P)
 	if(P)
+		P.forget_sleeper(src)
 		P.other_atmosmch -= src
 		P.reconcile_machinery -= src
 

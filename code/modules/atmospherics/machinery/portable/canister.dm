@@ -223,9 +223,8 @@ GLOBAL_DATUM_INIT(canister_icon_container, /datum/canister_icons, new())
 /obj/machinery/atmospherics/portable/canister/process_atmos()
 	// Nothing's touched our air since it last sat there
 	if(idle_air == air_contents && idle_version == air_contents.version && !valve_open && idle_connected == !!connected_port)
-		return
+		return connected_port ? sleep_on_pipes(connected_port.parent) : ATMOS_SLEEP
 	idle_air = null
-	atmos_napping = FALSE
 	var/reacted = ..()
 	sync_pressure_appearance()
 	if(stat & BROKEN)
@@ -245,7 +244,6 @@ GLOBAL_DATUM_INIT(canister_icon_container, /datum/canister_icons, new())
 		idle_air = air_contents
 		idle_version = air_contents.version
 		idle_connected = FALSE
-		atmos_napping = TRUE
 	// Gas doesn't react while we're connected to a port
 	else if(connected_port && !valve_open)
 		idle_air = air_contents

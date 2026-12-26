@@ -31,12 +31,16 @@
 
 /obj/machinery/atmospherics/unary/portables_connector/process_atmos()
 	if(!connected_device)
-		return 0
+		return ATMOS_SLEEP
 	// Only we can tell the device's air changed. Everything else on the pipe asks for itself
 	var/datum/gas_mixture/device_air = connected_device.portableConnectorReturnAir()
 	if(device_air?.version != asked_version)
 		asked_version = device_air?.version
 		parent.update = 1
+		return
+	// It wakes us when it has something to do
+	if(connected_device.atmos_sleeping)
+		return ATMOS_SLEEP
 
 /obj/machinery/atmospherics/unary/portables_connector/wrench_act(mob/living/user, obj/item/wrench/W)
 	if(connected_device)

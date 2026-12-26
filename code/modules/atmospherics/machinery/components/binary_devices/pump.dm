@@ -73,13 +73,15 @@ Thus, the two variables affect pump operation are set in New():
 
 /obj/machinery/atmospherics/binary/pump/process_atmos()
 	if((stat & (NOPOWER|BROKEN)) || !on)
-		return 0
+		return ATMOS_SLEEP
 
 	var/output_starting_pressure = air2.return_pressure()
 
-	if((target_pressure - output_starting_pressure) < 0.01)
+	if((target_pressure - output_starting_pressure) < 0.01 || !air1.total_moles())
 		//No need to pump gas if target is already reached!
-		return 1
+		if(!QDELETED(parent2))
+			LAZYOR(parent2.sleepers, src)
+		return sleep_on_pipes(parent1)
 
 	//Calculate necessary moles to transfer using PV=nRT
 	if((air1.total_moles() > 0) && (air1.temperature() > 0))

@@ -7,6 +7,9 @@
 #define SSAIR_PRESSURE_OVERLAY 7
 #define SSAIR_MILLA_TICK 8
 
+/// How many cycles it takes to check on every sleeping machine
+#define ATMOS_SLEEP_CHECK_CYCLES 32
+
 SUBSYSTEM_DEF(air)
 	name = "Atmospherics"
 	init_order = INIT_ORDER_AIR
@@ -75,6 +78,8 @@ SUBSYSTEM_DEF(air)
 	var/list/pipenets = list()
 	/// The set of active atmos machinery. Length shown in SS Info as AM.
 	var/list/atmos_machinery = list()
+	/// The atmos machinery that isn't asleep, the only ones we run every cycle.
+	var/list/awake_machinery = list()
 	/// The scrubbers MILLA is scrubbing turfs for, by the number MILLA knows each of those by.
 	var/list/obj/machinery/atmospherics/unary/vent_scrubber/milla_scrubbers = list()
 	/// The set of tiles that are currently on fire.
@@ -189,6 +194,7 @@ SUBSYSTEM_DEF(air)
 /datum/controller/subsystem/air/Recover()
 	pipenets = SSair.pipenets
 	atmos_machinery = SSair.atmos_machinery
+	awake_machinery = SSair.awake_machinery
 	machinery_to_construct = SSair.machinery_to_construct
 	currentrun = SSair.currentrun
 	currentpart = SSair.currentpart
@@ -361,7 +367,8 @@ SUBSYSTEM_DEF(air)
 		var/datum/pipeline/thing = currentrun[length(currentrun)]
 		currentrun.len--
 		if(thing)
-			thing.process()
+			if(thing.update)
+				thing.process()
 		else
 			pipenets.Remove(thing)
 		if(MC_TICK_CHECK)
@@ -370,21 +377,35 @@ SUBSYSTEM_DEF(air)
 /datum/controller/subsystem/air/proc/process_atmos_machinery(resumed = 0)
 	var/seconds = wait * 0.1
 	if(!resumed)
-		src.currentrun = atmos_machinery.Copy()
+		src.currentrun = awake_machinery.Copy()
+		// Check on a few sleeping ones too, in case something forgot to wake them
+		for(var/i in (milla_tick % ATMOS_SLEEP_CHECK_CYCLES) + 1 to length(atmos_machinery) step ATMOS_SLEEP_CHECK_CYCLES)
+			var/obj/machinery/atmospherics/sleeper = atmos_machinery[i]
+			if(sleeper?.atmos_sleeping)
+				src.currentrun += sleeper
 	//cache for sanic speed (lists are references anyways)
 	var/list/currentrun = src.currentrun
 	var/list/supermatters = list()
-	var/cycle = milla_tick
 	while(length(currentrun))
 		var/obj/machinery/atmospherics/M = currentrun[length(currentrun)]
 		currentrun.len--
-		// Machines with nothing to do take turns, a quarter of them each cycle
-		if(((cycle + length(currentrun)) & 3) && M?.atmos_napping)
-			continue
 		if(istype(M, /obj/machinery/atmospherics/supermatter_crystal))
 			supermatters += M
-		else if(isnull(M) || (M.process_atmos(seconds) == PROCESS_KILL))
+		else if(isnull(M))
 			atmos_machinery -= M
+			awake_machinery -= M
+		else
+			var/result = M.process_atmos(seconds)
+			if(result == ATMOS_SLEEP)
+				if(!M.atmos_sleeping)
+					M.atmos_sleeping = TRUE
+					awake_machinery.RemoveAll(M)
+			else if(result == PROCESS_KILL)
+				atmos_machinery -= M
+				awake_machinery -= M
+			else if(M.atmos_sleeping)
+				// It should've been woken up already
+				M.wake_atmos()
 		if(MC_TICK_CHECK)
 			for(var/SM in supermatters)
 				currentrun += SM
@@ -394,6 +415,7 @@ SUBSYSTEM_DEF(air)
 		supermatters.len--
 		if(isnull(SM) || (SM.process_atmos(seconds) == PROCESS_KILL))
 			atmos_machinery -= SM
+			awake_machinery -= SM
 		if(MC_TICK_CHECK)
 			for(var/other_sm in supermatters)
 				currentrun += other_sm
@@ -828,11 +850,14 @@ SUBSYSTEM_DEF(air)
 		var/datum/gas_mixture/bound_to_turf/air = T.bound_air
 		if(air)
 			air.good_until = -1
+			if(air.change_sleepers)
+				air.wake_change_sleepers()
 	// Wake anything waiting on these
 	for(var/turf/T as anything in get_tripped_tiles())
 		var/datum/gas_mixture/bound_to_turf/air = T.bound_air
 		if(air)
 			air.wakes++
+			air.wake_sleepers()
 
 /datum/controller/subsystem/air/proc/run_sleepless_callbacks()
 	// Just in case someone is naughty and decides to sleep, make sure that this method runs fully anyway.
@@ -972,6 +997,7 @@ SUBSYSTEM_DEF(air)
 	var/datum/gas_mixture/turf_air = get_turf_air(T)
 	turf_air.copy_from(air)
 
+#undef ATMOS_SLEEP_CHECK_CYCLES
 #undef SSAIR_PIPENETS
 #undef SSAIR_ATMOSMACHINERY
 #undef SSAIR_INTERESTING_TILES

@@ -70,14 +70,16 @@ Thus, the two variables affect pump operation are set in New():
 
 /obj/machinery/atmospherics/binary/volume_pump/process_atmos()
 	if((stat & (NOPOWER|BROKEN)) || !on)
-		return 0
+		return ATMOS_SLEEP
 
 	// Pump mechanism just won't do anything if the pressure is too high/too low
 	var/input_starting_pressure = air1.return_pressure()
 	var/output_starting_pressure = air2.return_pressure()
 
 	if((input_starting_pressure < 0.01) || (output_starting_pressure > 9000))
-		return 1
+		if(!QDELETED(parent2))
+			LAZYOR(parent2.sleepers, src)
+		return sleep_on_pipes(parent1)
 
 	var/transfer_ratio = max(1, transfer_rate/air1.volume)
 

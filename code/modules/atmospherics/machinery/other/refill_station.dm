@@ -28,6 +28,7 @@
 /obj/machinery/atmospherics/refill_station/Initialize(mapload)
 	. = ..()
 	SSair.atmos_machinery += src
+	SSair.awake_machinery += src
 	air_contents.volume = 1000
 	air_contents.set_temperature(T20C)
 
@@ -115,12 +116,19 @@
 	change_power_mode(IDLE_POWER_USE)
 	update_icon(UPDATE_OVERLAYS)
 
+/obj/machinery/atmospherics/refill_station/wake_atmos()
+	if(!atmos_sleeping || QDELETED(src))
+		return
+	// We're on SSair's list twice, see Initialize()
+	SSair.awake_machinery += src
+	return ..()
+
 /obj/machinery/atmospherics/refill_station/process_atmos()
 	..()
 	if(stat & (NOPOWER|BROKEN))
-		return
+		return ATMOS_SLEEP
 	if(!on || !holding_tank)
-		return
+		return ATMOS_SLEEP
 	var/datum/milla_safe/refill_station_process/milla = new()
 	milla.invoke_async(src)
 

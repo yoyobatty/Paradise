@@ -33,8 +33,6 @@
 
 	var/volume_rate = 200
 	var/widenet = FALSE //is this scrubber acting on the 3x3 area around it.
-	// MILLA does the scrubbing, all we do is check our settings
-	atmos_napping = TRUE
 
 	/// The turfs MILLA is scrubbing for us, each with the number MILLA knows that by. The scrubbing itself happens in MILLA's tick.
 	var/list/turf/milla_scrubbed_turfs
@@ -172,10 +170,11 @@
 
 	// Nothing to tell MILLA unless something's different from last time
 	if(starts_for == milla_starts_for && takes == milla_takes && share == milla_share)
+		// A siphon with a full pipe has to keep checking for room
 		if(!takes)
-			return
+			return (on && !scrubbing) ? null : ATMOS_SLEEP
 		if(!widenet && length(milla_scrubbed_turfs) == 1 && milla_scrubbed_turfs[T])
-			return
+			return scrubbing ? ATMOS_SLEEP : null
 	var/list/turf/tiles = list()
 	if(takes)
 		if(issimulatedturf(T))

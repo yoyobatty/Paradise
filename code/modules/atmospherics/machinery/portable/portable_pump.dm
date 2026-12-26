@@ -67,10 +67,14 @@
 	..(severity)
 
 /obj/machinery/atmospherics/portable/pump/process_atmos()
-	..()
-	if(on)
-		var/datum/milla_safe/portable_pump_process/milla = new()
-		milla.invoke_async(src)
+	var/reacted = ..()
+	if(!on)
+		// Our air can't change on its own while we're off
+		if(!reacted && (connected_port || air_contents.temperature() <= HYDROGEN_MIN_IGNITE_TEMP))
+			return ATMOS_SLEEP
+		return
+	var/datum/milla_safe/portable_pump_process/milla = new()
+	milla.invoke_async(src)
 
 /datum/milla_safe/portable_pump_process
 
