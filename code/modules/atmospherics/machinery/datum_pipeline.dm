@@ -1,3 +1,8 @@
+/// Pipenets with more airs than this only share between the ones that changed
+#define PIPENET_BIG_NETWORK 16
+/// How much of a big pipenet's gas can come or go before all of its airs share again
+#define PIPENET_DRIFT 0.02
+
 /datum/pipeline
 	var/datum/gas_mixture/air
 	var/list/datum/gas_mixture/other_airs = list()
@@ -10,6 +15,8 @@
 	var/list/shared_layout
 	/// Their versions added up, right after
 	var/shared_versions
+	/// What gas_per_liter() was the last time all our airs shared, and how many airs that was
+	var/list/full_share
 
 	var/update = TRUE
 
@@ -378,11 +385,14 @@
 
 	// Same airs as last time and none changed, so nothing to share
 	var/versions = 0
+	var/list/changed = list()
 	for(var/datum/gas_mixture/G as anything in GL)
 		if(QDELETED(G))
 			versions = null
 			break
 		versions += G.version
+		if(G.version != G.shared_version)
+			changed += G
 	var/list/layout
 	// Only worth telling the airs apart once nothing's changed
 	if(!isnull(versions) && versions == shared_versions)
@@ -396,6 +406,9 @@
 		if(layout ~= shared_layout)
 			return
 
+	if(!isnull(versions) && length(GL) > PIPENET_BIG_NETWORK && share_changed(GL, PL, changed))
+		return
+
 	var/shared = FALSE
 	if(length(members))
 		shared = share_many_airs(GL, members[1])
@@ -408,15 +421,52 @@
 		versions += length(GL)
 	if(shared)
 		for(var/datum/pipeline/P as anything in PL)
-			if(P?.sleepers)
+			if(!P?.air)
+				continue
+			P.full_share = length(GL) > PIPENET_BIG_NETWORK ? P.gas_per_liter() + length(GL) : null
+			if(P.sleepers)
 				P.wake_sleepers()
 	shared_versions = versions
 
-/// Wakes the machines waiting for our gas to change
-/datum/pipeline/proc/wake_sleepers()
+/// Shares between our pipes and the airs that changed, the rest are still close enough.
+/// Returns FALSE once all of them need to share.
+/datum/pipeline/proc/share_changed(list/all_airs, list/networks, list/changed)
+	if(length(full_share) != 10 || full_share[10] != length(all_airs))
+		return FALSE
+	for(var/datum/pipeline/P as anything in networks)
+		if(P?.air)
+			changed |= P.air
+	if(length(changed) * 2 > length(all_airs))
+		return FALSE
+	if(share_many_airs(changed, length(members) ? members[1] : other_atmosmch[1]))
+		for(var/datum/pipeline/P as anything in networks)
+			if(P?.sleepers)
+				P.wake_sleepers(pipes_only = TRUE)
+	shared_versions = null
+
+	var/list/now = gas_per_liter()
+	// 0.1 moles in a 200 liter vent, share_many_airs() doesn't bother with less
+	var/allowed = 0.0005
+	for(var/i in 1 to 8)
+		allowed += full_share[i] * PIPENET_DRIFT
+	for(var/i in 1 to 8)
+		if(abs(now[i] - full_share[i]) > allowed)
+			return FALSE
+	return abs(now[9] - full_share[9]) < 1
+
+/// Returns how much of each gas is in a liter of our pipes, and the temperature
+/datum/pipeline/proc/gas_per_liter()
+	var/volume = max(air.volume, 1)
+	return list(air.oxygen() / volume, air.nitrogen() / volume, air.toxins() / volume, air.carbon_dioxide() / volume, air.sleeping_agent() / volume, air.agent_b() / volume, air.hydrogen() / volume, air.water_vapor() / volume, air.temperature())
+
+/// Wakes the machines waiting for our gas to change. With pipes_only, just the ones that look at the pipes' gas
+/datum/pipeline/proc/wake_sleepers(pipes_only = FALSE)
 	var/list/waking = sleepers
 	sleepers = null
 	for(var/obj/machinery/atmospherics/sleeper as anything in waking)
+		if(pipes_only && !istype(sleeper, /obj/machinery/atmospherics/meter) && !istype(sleeper, /obj/machinery/atmospherics/pipe))
+			LAZYADD(sleepers, sleeper)
+			continue
 		sleeper.wake_atmos()
 
 /// Takes a machine that's leaving off our sleepers
@@ -458,3 +508,6 @@
 			if(check_welded && !V.can_crawl_through())
 				continue
 			. |= V
+
+#undef PIPENET_BIG_NETWORK
+#undef PIPENET_DRIFT

@@ -67,6 +67,8 @@ What are the archived variables for?
 	var/version = 0
 	/// A number no other mixture has, handed out when a pipe network first needs it. See /datum/pipeline/proc/reconcile_air()
 	var/serial
+	/// Our version right after our pipe network last shared its gas with us
+	var/shared_version
 
 /// Marks this gas mixture as changed. Bound mixtures also get written back to MILLA.
 /datum/gas_mixture/proc/set_dirty()
@@ -986,7 +988,7 @@ What are the archived variables for?
 
 		G.private_temperature = temperature
 		// In theory, we should G.set_dirty() here, but that's only useful for bound mixtures, and these can't be.
-		G.version++
+		G.shared_version = ++G.version
 	return TRUE
 
 /datum/gas_mixture/proc/hotspot_expose(temperature, volume)
