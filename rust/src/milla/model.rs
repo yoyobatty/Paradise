@@ -387,6 +387,8 @@ bitflags! {
         const WET = 1 << 3;
         /// Water condensed on it this tick and froze.
         const ICY = 1 << 4;
+        /// The wind just started, or got a lot stronger. Always comes with WIND.
+        const GUST = 1 << 5;
     }
 }
 
